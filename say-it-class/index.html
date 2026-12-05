@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Say It</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #252049;
+      --violet: #5942ab;
+      --lilac: #ece7ff;
+      --paper: #faf8ff;
+      --peach: #ffc08f;
+      font-family: "Trebuchet MS", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--lilac);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .app {
+      width: min(100%, 440px);
+      min-height: 100svh;
+      margin: auto;
+      background: var(--paper);
+    }
+
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 12px 20px;
+    }
+
+    h1 { font-size: 1.25rem; margin: 0; }
+    main { display: grid; gap: 10px; padding: 14px; }
+    #deck-position { margin: 0; font-size: .875rem; font-weight: bold; }
+    #deck-help { margin: 0; font-size: .875rem; }
+    #deck-help:empty { display: none; }
+    .word {
+      display: grid;
+      place-content: center;
+      text-align: center;
+      margin: 0 0 4px;
+      padding: 12px 8px;
+      min-height: clamp(88px, 16svh, 126px);
+      border: 2px solid var(--ink);
+      border-radius: 24px 24px 24px 8px;
+      box-shadow: 0 5px var(--ink);
+      background: var(--peach);
+      overflow-wrap: anywhere;
+    }
+
+    #word { margin: 0; font-size: clamp(2rem, 9vw, 3.2rem); letter-spacing: -.055em; }
+    #meaning, #reading { margin: 2px 0 0; }
+    #reading:empty { display: none; }
+    button {
+      font: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; }
+    .voice-picker {
+      display: grid;
+      gap: 4px;
+      font-size: .875rem;
+      font-weight: bold;
+    }
+
+    .voice-picker select {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 1px solid var(--violet);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .voice-picker select:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+    .speech-buttons {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deck-buttons { display: grid; gap: 4px; }
+    .deck-buttons button { white-space: nowrap; }
+    .deck-buttons button:disabled { opacity: .6; cursor: default; }
+    .say {
+      display: grid;
+      place-content: center;
+      gap: 2px;
+      width: clamp(64px, 19vw, 86px);
+      height: clamp(64px, 19vw, 86px);
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--violet);
+      color: white;
+      box-shadow: 0 4px var(--ink);
+    }
+
+    .say span { font-size: 1.35rem; }
+    #listen-label { font-size: inherit; }
+    .say:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px var(--ink); }
+    .say:disabled { cursor: wait; }
+    .slow { background: var(--peach); color: var(--ink); }
+    .listen { background: var(--ink); }
+    .results {
+      background: var(--lilac);
+      border-radius: 8px 18px 18px;
+      border-left: 4px solid var(--violet);
+      padding: 12px;
+      font-size: .875rem;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+
+    #result { white-space: pre-wrap; }
+    .different-letter { color: #a84200; font-weight: bold; }
+    .copy {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1px solid var(--violet);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    #copy-status { margin-left: 8px; }
+    #feedback { margin: 8px 0 0; }
+    #feedback:empty { margin: 0; }
+    @media (min-width: 480px) and (min-height: 580px) {
+      .app {
+        min-height: auto;
+        margin: 5vh auto;
+        border: 2px solid var(--ink);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 8px var(--ink);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header><h1>Say It</h1></header>
+    <main>
+      <p id="deck-position"></p>
+      <div class="word">
+        <h2 id="word" lang="fr">Bonjour</h2>
+        <p id="reading" lang="fr"></p>
+        <p id="meaning"></p>
+      </div>
+      <label class="voice-picker">
+        French voice
+        <select id="voice" disabled><option>Loading voices…</option></select>
+      </label>
+      <div class="speech-buttons">
+        <button type="button" class="say" id="say"><span aria-hidden="true">🔊</span>Say it</button>
+        <button type="button" class="say listen" id="listen"><span aria-hidden="true">🎤</span><span id="listen-label">Listen</span></button>
+        <button type="button" class="say slow" id="slow"><span aria-hidden="true">🐢</span>Slow</button>
+        <div class="deck-buttons">
+          <button type="button" class="copy" id="next">Next</button>
+          <button type="button" class="copy" id="next-day">Next day</button>
+        </div>
+      </div>
+      <p id="deck-help" role="status"></p>
+      <section class="results" aria-label="Result card">
+        <div id="result" role="status" aria-atomic="true"></div>
+        <p id="feedback" role="status"></p>
+      </section>
+      <div>
+        <button type="button" class="copy" id="copy">Copy result</button><span id="copy-status" role="status"></span>
+      </div>
+    </main>
+  </div>
+  <script src="packs/fr.js"></script>
+  <script>
+    const LANG = "fr-FR";
+    const WORDS = [{ word: "Bonjour", meaning: "hello" }];
+
+    const PACK_CODE = "fr";
+    const pack = window.SAYIT_PACKS?.[PACK_CODE];
+    const speechLang = pack?.speech_lang ?? LANG;
+    const deckSize = 10;
+    const totalDays = Math.floor((pack?.words.length ?? 0) / deckSize);
+    const dayKey = "say-it-day:" + PACK_CODE;
+    const scoresKey = "say-it-scores";
+    const PASS_MATCH = 90;
+    const PASS_COUNT = 5;
+    const PASS_RULE = "after a reload the result card shows day 1, this words best % and a deck line like pass on 3/10 pass when 5 of todays 10 words are 90% or more";
+    const NOTHING_HEARD = "I heard nothing — click 🎤 and say the word once, clearly";
+    let day = 1;
+    let scores = {};
+    try {
+      const savedDay = Number(localStorage.getItem(dayKey));
+      if (Number.isInteger(savedDay) && savedDay >= 1 && savedDay <= totalDays) day = savedDay;
+      scores = readScores();
+    } catch {
+      // The deck can still be used when the browser blocks saving.
+    }
+    let position = 0;
+    let deck = [];
+    let word = "";
+    let dayOpened = 0;
+    let practiceFocus;
+    const speech = window.speechSynthesis;
+    const sayButton = document.getElementById("say");
+    const slowButton = document.getElementById("slow");
+    const listenButton = document.getElementById("listen");
+    const listenLabel = document.getElementById("listen-label");
+    const feedback = document.getElementById("feedback");
+    const voicePicker = document.getElementById("voice");
+    const result = document.getElementById("result");
+    const copyStatus = document.getElementById("copy-status");
+    const nextButton = document.getElementById("next");
+    const nextDayButton = document.getElementById("next-day");
+    const deckHelp = document.getElementById("deck-help");
+
+    function readScores() {
+      const saved = JSON.parse(localStorage.getItem(scoresKey));
+      return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    }
+
+    function scoreKey(text) {
+      return PACK_CODE + ":" + text;
+    }
+
+    function bestScore(text) {
+      const score = scores[scoreKey(text)];
+      return Number.isFinite(score) && score >= 0 && score <= 100 ? score : undefined;
+    }
+
+    function saveBest(match) {
+      try {
+        for (const [key, score] of Object.entries(readScores())) {
+          if (typeof scores[key] !== "number" || score > scores[key]) scores[key] = score;
+        }
+      } catch {
+        // Keep the scores already available in this tab.
+      }
+
+      if (match <= (bestScore(word) ?? -1)) return "";
+      scores[scoreKey(word)] = match;
+      try {
+        localStorage.setItem(scoresKey, JSON.stringify(scores));
+        return "";
+      } catch {
+        return "this browser couldn't save your best score";
+      }
+    }
+
+    function deckPasses() {
+      return deck.filter(entry => bestScore(entry.word) >= PASS_MATCH).length;
+    }
+
+    function today() {
+      const date = new Date();
+      return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+    }
+
+    function loadDayOpened() {
+      const key = dayKey + ":opened";
+      const date = today();
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved?.day === day && Number.isInteger(saved.date) && saved.date > 0) return saved.date;
+        localStorage.setItem(key, JSON.stringify({ day, date }));
+      } catch {
+        // The day can still be completed in this tab.
+      }
+      return date;
+    }
+
+    function canOpenNextDay() {
+      return day < totalDays && (today() > dayOpened || deckPasses() === deckSize);
+    }
+
+    function updateDeckButtons() {
+      const busy = sayButton.disabled;
+      const wordPassed = bestScore(word) >= PASS_MATCH;
+      const dayUnlocked = canOpenNextDay();
+      nextButton.disabled = busy || !wordPassed;
+      nextDayButton.disabled = busy || !dayUnlocked;
+      const tips = [];
+      if (word && !wordPassed) tips.push("Match " + PASS_MATCH + "% or higher to unlock Next.");
+      if (day < totalDays && !dayUnlocked) tips.push("Next day opens tomorrow or after all " + deckSize + " words pass.");
+      const help = tips.join(" ");
+      if (deckHelp.textContent !== help) deckHelp.textContent = help;
+    }
+
+    function openWord(problem = "") {
+      const entry = deck[position];
+      word = entry?.word ?? "";
+      document.getElementById("deck-position").textContent = entry
+        ? "Day " + day + " · Word " + (position + 1) + "/" + deckSize : "";
+      document.getElementById("word").textContent = word || "French deck";
+      document.getElementById("reading").textContent = entry?.reading ?? "";
+      document.getElementById("meaning").textContent = entry?.meaning_en ?? "";
+      showResult({ problem });
+      setBusy(false);
+    }
+
+    function openDay(problem) {
+      const first = (day - 1) * deckSize;
+      deck = pack?.words.slice(first, first + deckSize) ?? [];
+      if (deck.length) dayOpened = loadDayOpened();
+      startDeck(problem);
+    }
+
+    function startDeck(problem) {
+      deck.sort((first, second) => {
+        const scoreOrder = (bestScore(first.word) ?? -1) - (bestScore(second.word) ?? -1);
+        return scoreOrder || first.rank - second.rank;
+      });
+      position = 0;
+      openWord(problem);
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (nextButton.disabled) return;
+      if (position + 1 === deck.length) {
+        startDeck();
+      } else {
+        position++;
+        openWord();
+      }
+    });
+
+    nextDayButton.addEventListener("click", () => {
+      if (!canOpenNextDay() || sayButton.disabled) return;
+      day++;
+      let problem = "";
+      try {
+        localStorage.setItem(dayKey, String(day));
+      } catch {
+        problem = "this browser couldn't save your day";
+      }
+      openDay(problem);
+    });
+    window.addEventListener("focus", updateDeckButtons);
+    document.addEventListener("visibilitychange", updateDeckButtons);
+
+    function frenchVoices() {
+      return (speech?.getVoices() ?? []).filter(voice => /^fr(?:-|$)/i.test(voice.lang));
+    }
+
+    function updateVoicePicker(voices) {
+      const voice = voices.find(item => item.voiceURI === voicePicker.value)
+        ?? voices.find(item => item.lang.toLowerCase() === speechLang.toLowerCase())
+        ?? voices[0];
+      voicePicker.replaceChildren(...voices.map(item => new Option(item.name, item.voiceURI)));
+      if (voice) {
+        voicePicker.value = voice.voiceURI;
+      } else {
+        voicePicker.add(new Option("No French voices", ""));
+      }
+      voicePicker.disabled = sayButton.disabled || !voice;
+      return voice;
+    }
+
+    function showResult({ heard = "", match, different = new Set(), problem = "" } = {}) {
+      const best = bestScore(word);
+      const passed = deckPasses();
+      const lines = [
+        "RESULT CARD · Goal 4 · MY DECK",
+        "word: " + (word || "—"),
+        "I heard: " + (heard || "—"),
+        "match: " + (match === undefined ? "—" : match + "%"),
+        "day: " + (word ? day : "—"),
+        "best: " + (best === undefined ? "—" : best + "%"),
+        "deck: pass on " + passed + "/" + deckSize
+      ];
+      if (problem) lines.push("problem: " + problem);
+      lines.push("PASS rule: " + PASS_RULE);
+      if (different.size) {
+        result.replaceChildren(lines[0] + "\nword: ");
+        for (const [index, letter] of Array.from(word.normalize("NFC")).entries()) {
+          if (different.has(index)) {
+            const highlight = document.createElement("span");
+            highlight.className = "different-letter";
+            highlight.textContent = letter;
+            result.append(highlight);
+          } else {
+            result.append(letter);
+          }
+        }
+        result.append("\n" + lines.slice(2).join("\n"));
+      } else {
+        result.textContent = lines.join("\n");
+      }
+      result.append("\n");
+      if (passed >= PASS_COUNT) {
+        const pass = document.createElement("strong");
+        pass.textContent = "→ PASS";
+        result.append(pass);
+      } else {
+        result.append("→ NOT YET");
+      }
+      feedback.textContent = heard && match < 100 ? "Tap 🐢 Slow to hear " + word + ", then tap 🎤 Listen and try again." : "";
+      copyStatus.textContent = "";
+    }
+
+    function setBusy(busy, button) {
+      if (busy) practiceFocus = document.activeElement === button ? button : undefined;
+      sayButton.disabled = slowButton.disabled = listenButton.disabled = busy || !word;
+      voicePicker.disabled = busy || !voicePicker.value;
+      updateDeckButtons();
+      if (!busy && practiceFocus) {
+        if (document.activeElement === document.body) practiceFocus.focus({ preventScroll: true });
+        practiceFocus = undefined;
+      }
+    }
+
+    function loadVoices() {
+      if (!speech || speech.getVoices().length) return Promise.resolve(frenchVoices());
+      return new Promise(resolve => {
+        function finish() {
+          clearTimeout(timer);
+          speech.removeEventListener("voiceschanged", finish);
+          resolve(frenchVoices());
+        }
+        const timer = setTimeout(finish, 1500);
+        speech.addEventListener("voiceschanged", finish);
+      });
+    }
+
+    async function speakWord(rate, buttonLabel, button) {
+      setBusy(true, button);
+      const voices = await loadVoices();
+      const voice = updateVoicePicker(voices);
+      if (!voice) {
+        showResult({ problem: "no voice for French on this computer" });
+        setBusy(false);
+        return;
+      }
+
+      function speechFailed() {
+        showResult({ problem: "the browser couldn't say the word — click " + buttonLabel + " to try again" });
+        setBusy(false);
+      }
+
+      try {
+        const line = new SpeechSynthesisUtterance(word);
+        line.lang = speechLang;
+        line.voice = voice;
+        line.rate = rate;
+        line.onend = () => setBusy(false);
+        line.onerror = speechFailed;
+        speech.speak(line);
+      } catch {
+        speechFailed();
+      }
+    }
+
+    sayButton.addEventListener("click", () => speakWord(1, "🔊 Say it", sayButton));
+    slowButton.addEventListener("click", () => speakWord(0.7, "🐢 Slow", slowButton));
+
+    function compareWord(heard) {
+      const letters = text => Array.from(text.normalize("NFC"))
+        .map((letter, index) => ({ letter: letter.toLocaleLowerCase(speechLang), index }))
+        .filter(({ letter }) => /[\p{L}\p{N}]/u.test(letter));
+      const target = letters(word);
+      const attempt = letters(heard);
+      const distances = [Array.from({ length: attempt.length + 1 }, (_, index) => index)];
+
+      for (const [index, expected] of target.entries()) {
+        const previous = distances[index];
+        const current = [index + 1];
+        for (const [position, other] of attempt.entries()) {
+          current.push(Math.min(
+            current[position] + 1,
+            previous[position + 1] + 1,
+            previous[position] + Number(expected.letter !== other.letter)
+          ));
+        }
+        distances.push(current);
+      }
+
+      const length = Math.max(target.length, attempt.length);
+      let row = target.length;
+      let column = attempt.length;
+      const match = length ? Math.round(100 * (length - distances[row][column]) / length) : 100;
+      const different = new Set();
+
+      while (row > 0) {
+        const expected = target[row - 1];
+        const distance = distances[row][column];
+        const sameLetter = column > 0 && expected.letter === attempt[column - 1].letter;
+
+        if (sameLetter && distance === distances[row - 1][column - 1]) {
+          row--;
+          column--;
+        } else if (distance === distances[row - 1][column] + 1) {
+          different.add(expected.index);
+          row--;
+        } else if (column > 0 && distance === distances[row][column - 1] + 1) {
+          column--;
+        } else {
+          different.add(expected.index);
+          row--;
+          column--;
+        }
+      }
+
+      return { match, different };
+    }
+
+    function listeningProblem(error) {
+      switch (error) {
+        case "not-allowed":
+          return location.protocol === "file:"
+            ? "mic blocked — refresh the page (round arrow), click 🎤, choose Allow while visiting the site"
+            : "mic blocked — click the icon left of the address, Site settings, Microphone, Allow, then reload";
+        case "audio-capture": return "no microphone — plug in headphones with a mic";
+        case "no-speech": return NOTHING_HEARD;
+        default: return "listening stopped — click 🎤 Listen to try again";
+      }
+    }
+
+    listenButton.addEventListener("click", () => {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        showResult({ problem: "this browser can't listen — use Chrome" });
+        return;
+      }
+
+      let recognition;
+      let timer;
+      let finished = false;
+      const deadline = performance.now() + 10000;
+      function finish(outcome) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        showResult(outcome);
+        listenLabel.textContent = "Listen";
+        setBusy(false);
+      }
+
+      showResult();
+      setBusy(true, listenButton);
+      listenLabel.textContent = "Listening…";
+
+      try {
+        recognition = new Recognition();
+        recognition.lang = speechLang;
+        recognition.onresult = event => {
+          const answer = event.results[event.resultIndex][0];
+          const heard = answer.transcript.trim().replace(/\s+/g, " ");
+          if (!/\p{L}/u.test(heard) || performance.now() > deadline) {
+            finish({ problem: NOTHING_HEARD });
+            return;
+          }
+          if (finished) return;
+          const comparison = compareWord(heard);
+          finish({ heard, ...comparison, problem: saveBest(comparison.match) });
+        };
+        recognition.onerror = event => finish({ problem: listeningProblem(event.error) });
+        recognition.onend = () => finish({ problem: NOTHING_HEARD });
+        timer = setTimeout(() => {
+          finish({ problem: NOTHING_HEARD });
+          recognition.abort();
+        }, 10000);
+        recognition.start();
+      } catch (error) {
+        finish({ problem: listeningProblem(error.name === "NotAllowedError" ? "not-allowed" : "") });
+      }
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(result.textContent);
+        copyStatus.textContent = "Copied";
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(result);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = "Press Ctrl+C to copy.";
+      }
+    });
+
+    openDay(totalDays ? "" : "the French word pack couldn't open");
+    function refreshVoicePicker() {
+      if (sayButton.disabled) return;
+      updateVoicePicker(frenchVoices());
+    }
+    speech?.addEventListener("voiceschanged", refreshVoicePicker);
+    if (!speech || speech.getVoices().length) refreshVoicePicker();
+    else loadVoices().then(refreshVoicePicker);
+  </script>
+</body>
+</html>

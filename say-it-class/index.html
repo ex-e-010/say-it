@@ -1,0 +1,3607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Say It</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #252049;
+      --violet: #5942ab;
+      --lilac: #ece7ff;
+      --paper: #faf8ff;
+      --peach: #ffc08f;
+      font-family: "Trebuchet MS", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--lilac);
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .app {
+      width: min(100%, 440px);
+      min-height: 100svh;
+      margin: auto;
+      background: var(--paper);
+    }
+
+    header {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 12px 20px;
+    }
+
+    h1 { font-size: 1.25rem; margin: 0; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
+    .rewards { position: relative; }
+    #diamonds { color: var(--ink); background: #d9f6ff; white-space: nowrap; }
+    .reward-bubble {
+      position: absolute;
+      z-index: 2;
+      top: calc(100% + 24px);
+      right: 0;
+      width: min(224px, 66vw);
+      padding: 11px 14px 13px;
+      text-align: center;
+      background: #e9c99c;
+      color: #382417;
+      border: 3px solid #49301f;
+      border-top: 7px solid #49301f;
+      border-radius: 5px 5px 23px 23px / 5px 5px 35px 35px;
+      box-shadow: inset 0 -5px #bb8d59, 0 5px 10px #16294c38;
+    }
+    .reward-bubble::before, .reward-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -11px;
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 2px solid #321f15;
+      background: radial-gradient(circle, #e9c99c 0 2px, #62432e 3px 5px, #382417 6px);
+    }
+    .reward-bubble::before { left: 23px; }
+    .reward-bubble::after { right: 23px; }
+    .reward-message {
+      font-family: "Arial Black", "Trebuchet MS", sans-serif;
+      font-weight: 900;
+      font-size: 1.05rem;
+      line-height: 1.15;
+      margin: 2px 0 9px;
+    }
+    .reward-gems {
+      position: absolute;
+      display: flex;
+      align-items: end;
+      justify-content: center;
+      inset: auto 12px calc(100% + 3px);
+      pointer-events: none;
+      filter: drop-shadow(0 1px 2px #16294c80);
+    }
+    .reward-gems span {
+      width: 25px;
+      height: 20px;
+      background: conic-gradient(from 18deg at 50% 42%, #f3feff, #62e5ff, #147aaa, #94f1ff, #f3feff);
+      clip-path: polygon(20% 0, 80% 0, 100% 38%, 50% 100%, 0 38%);
+      transform: rotate(-13deg);
+    }
+    .reward-gems span:nth-child(2) { width: 34px; height: 27px; transform: rotate(3deg); }
+    .reward-gems span:last-child { transform: rotate(15deg); }
+    .reward-gems::after {
+      content: "✦";
+      position: absolute;
+      top: -7px;
+      left: 58%;
+      color: #fff;
+      text-shadow: 0 0 5px #167aa6;
+    }
+    #accept-reward { background: #fff1d7; border-color: #684a32; color: #382417; }
+    @media (prefers-reduced-motion: no-preference) {
+      .reward-bubble:not([hidden]) .reward-gems::after { animation: reward-glint .55s ease-out 2 alternate; }
+      @keyframes reward-glint {
+        from { opacity: .45; transform: scale(.65); }
+        to { opacity: 1; transform: scale(1.2); }
+      }
+    }
+    .japanese {
+      --ink: #16294c;
+      --violet: #2850ad;
+      --lilac: #e0eaff;
+      --paper: #f5f8ff;
+      --peach: #ffcb7d;
+    }
+    .japanese .word {
+      background: #a7ebed;
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 5px #d3f7f8, 0 5px var(--ink);
+    }
+    .japanese #word { font-weight: 900; }
+    .word-letters { font-size: .54em; letter-spacing: normal; }
+    [hidden] { display: none !important; }
+    main { display: grid; gap: 10px; padding: 14px; }
+    #deck-position { margin: 0; font-size: .875rem; font-weight: bold; }
+    #deck-help { margin: 0; font-size: .875rem; }
+    #deck-help:empty { display: none; }
+    .word {
+      display: grid;
+      place-content: center;
+      text-align: center;
+      margin: 0 0 4px;
+      padding: 12px 8px;
+      min-height: clamp(88px, 16svh, 126px);
+      border: 2px solid var(--ink);
+      border-radius: 24px 24px 24px 8px;
+      box-shadow: 0 5px var(--ink);
+      background: var(--peach);
+      overflow-wrap: anywhere;
+    }
+
+    #word { margin: 0; font-size: clamp(2rem, 9vw, 3.2rem); letter-spacing: -.055em; }
+    #meaning, #reading { margin: 2px 0 0; }
+    #reading:empty { display: none; }
+    button {
+      font: inherit;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:focus-visible { outline: 3px solid var(--violet); outline-offset: 4px; }
+    .voice-picker {
+      display: grid;
+      gap: 4px;
+      font-size: .875rem;
+      font-weight: bold;
+    }
+
+    .voice-picker select {
+      width: 100%;
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 1px solid var(--violet);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .voice-picker select:focus-visible { outline: 3px solid var(--violet); outline-offset: 2px; }
+    .speech-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deck-buttons { display: grid; gap: 4px; }
+    .deck-buttons button { white-space: nowrap; }
+    .deck-buttons button:disabled { opacity: .6; cursor: default; }
+    @media (max-width: 400px) {
+      .deck-buttons {
+        flex-basis: 100%;
+        grid-auto-flow: column;
+        justify-content: center;
+        gap: 8px;
+      }
+    }
+    .say {
+      display: grid;
+      place-content: center;
+      gap: 2px;
+      width: clamp(64px, 19vw, 86px);
+      height: clamp(64px, 19vw, 86px);
+      border-radius: 50%;
+      border: 2px solid var(--ink);
+      background: var(--violet);
+      color: white;
+      box-shadow: 0 4px var(--ink);
+    }
+
+    .say [aria-hidden] { font-size: 1.35rem; }
+    .say-label { font-size: .875em; }
+    .say:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px var(--ink); }
+    .say:disabled { cursor: wait; }
+    .slow { background: var(--peach); color: var(--ink); }
+    .listen { background: var(--ink); }
+    .results {
+      background: var(--lilac);
+      border-radius: 8px 18px 18px;
+      border-left: 4px solid var(--violet);
+      padding: 12px;
+      font-size: .9375rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    #result { white-space: pre-wrap; }
+    .score-value { color: var(--violet); }
+    .app.word-pass {
+      --paper: #e4fae9;
+      --lilac: #d1f2dc;
+      --violet: #176238;
+    }
+    .app.word-pass .word {
+      background: #a5e9b9;
+      box-shadow: inset 0 0 0 5px #ddf9e4, 0 5px var(--ink);
+    }
+    .flag-burst {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .flag-burst i {
+      position: absolute;
+      top: 43%;
+      left: 50%;
+      width: 21px;
+      height: 14px;
+      border-radius: 2px;
+      background: radial-gradient(circle, #bc002d 0 4px, white 4.5px);
+      box-shadow: 0 1px 3px #16294c55;
+      animation: flag-firework .9s ease-out both;
+    }
+    @keyframes flag-firework {
+      from { opacity: 1; transform: translate(-50%, -50%) scale(.35); }
+      75% { opacity: 1; }
+      to { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--spin)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .flag-burst { display: none; }
+    }
+    .different-letter { color: #a84200; font-weight: bold; }
+    .copy {
+      min-height: 44px;
+      padding: 6px 12px;
+      border: 1px solid var(--violet);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    #copy-status { margin-left: 8px; }
+    #feedback { margin: 8px 0 0; }
+    #feedback:empty { margin: 0; }
+    @media (min-width: 480px) and (min-height: 580px) {
+      .app {
+        min-height: auto;
+        margin: 5vh auto;
+        border: 2px solid var(--ink);
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 8px var(--ink);
+      }
+    }
+    .app.in-world { width: min(100%, 660px); }
+    .companion {
+      display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+      background: var(--lilac); border-radius: 10px; font-size: .875rem;
+    }
+    .pet-icon { display: inline-block; min-width: 1.6em; font-size: 1.25rem; }
+    @media (prefers-reduced-motion: no-preference) {
+      .pet-departing .pet-icon { animation: pet-walk-away .7s ease-in both; }
+      @keyframes pet-walk-away { to { transform: translateX(13px); opacity: 0; } }
+    }
+    .world-view { gap: 8px; }
+    .world-view h2, .world-view p { margin: 0; }
+    .world-board {
+      position: relative; isolation: isolate; overflow: hidden;
+      height: clamp(285px, 53svh, 425px); border: 2px solid var(--ink); border-radius: 14px;
+      background: #1b2442; touch-action: manipulation;
+    }
+    #street-view { display: block; width: 100%; height: 100%; }
+    .door-shade {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0;
+      background: #221a36;
+    }
+    .world-place {
+      position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -50%);
+      z-index: 1; padding: 5px 7px; max-width: 110px; min-height: 30px; border: 1px solid #bccee9;
+      border-radius: 5px; background: #13213beb; color: white; text-align: center;
+      font-size: .75rem; line-height: 1.15;
+    }
+    .world-place:hover { background: #26456f; }
+    .map-open {
+      position: absolute; z-index: 2; top: 8px; left: 8px;
+      background: #fff4db; color: #372c48; border-color: #372c48;
+    }
+    .world-map {
+      width: min(92vw, 760px); max-width: none; max-height: 85vh; padding: 14px;
+      border: 2px solid #463b57; border-radius: 18px; color: #372c48; background: #fff8e8;
+    }
+    .world-map::backdrop { background: #19203bb5; }
+    .map-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .map-regions { display: grid; gap: 8px; }
+    .map-regions.japan-map { grid-template-columns: 1fr 1.15fr 1fr; }
+    .map-region {
+      padding: 9px 7px; border: 1px solid #555064; border-radius: 13px;
+      background: radial-gradient(ellipse at 5% 4%, #ffc4d2 0 8%, transparent 9%),
+        repeating-linear-gradient(148deg, transparent 0 47px, #dce7ac 48px 55px, transparent 56px 83px), #c8dfb4;
+    }
+    .map-region:nth-child(2) { background: repeating-linear-gradient(40deg, #e6d6f4 0 55px, #fff5d8 56px 64px, #e6d6f4 65px 104px); }
+    .map-region:nth-child(3) { background: radial-gradient(ellipse at 85% 50%, #9cd2e2 0 63%, transparent 64%), #f4dca6; }
+    .map-region h3 { margin: 0 0 6px; font-size: 1rem; }
+    .map-labels { display: grid; gap: 4px; }
+    .map-label {
+      min-height: 44px; padding: 4px 6px; text-align: left; font: inherit; font-size: .83rem;
+      font-weight: bold; color: #372c48; background: #fffdf1ed; border: 1px solid #82728d; border-radius: 7px;
+    }
+    .map-label:hover { background: #fff2be; }
+    .map-region.current-district h3::after { content: " · You’re here"; display: block; font-size: .7rem; }
+    .map-region[data-map-area="0"] { border-top: 5px solid #578067; }
+    .map-region[data-map-area="1"] { border-top: 5px solid #a15898; }
+    .map-region[data-map-area="2"] { border-top: 5px solid #3a7e9a; }
+    @media (max-width: 520px) {
+      .map-regions.japan-map { grid-template-columns: 1fr; }
+      .map-labels { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    .neighbor-invite {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 5px 9px;
+      padding: 7px; border: 1px solid var(--violet); border-radius: 9px; background: var(--lilac);
+    }
+    .neighbor-invite p { flex: 1 1 100%; }
+    .world-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    .world-controls button { min-width: 44px; }
+    .room-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    #room-floor { flex-basis: 100%; font-weight: bold; font-size: .875rem; }
+    .shop-panel { border: 2px solid var(--ink); border-radius: 12px; padding: 9px; background: var(--lilac); }
+    .shop-choice { display: grid; text-align: left; gap: 2px; width: 100%; }
+    .shop-replies { display: grid; gap: 5px; margin-top: 7px; }
+    .shop-translation { font-size: .875rem; }
+    .shop-close { margin-top: 7px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Say It</h1>
+      <div class="header-actions">
+        <div class="rewards">
+          <button type="button" class="copy" id="diamonds" aria-controls="reward-bubble" aria-expanded="false"><span aria-hidden="true">💎</span> <span id="diamond-total">0 diamonds</span></button>
+          <div class="reward-bubble" id="reward-bubble" hidden>
+            <div class="reward-gems" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p class="reward-message" id="reward-message" role="status"></p>
+            <button type="button" class="copy" id="accept-reward">Accept</button>
+          </div>
+        </div>
+        <button type="button" class="copy" id="practice-mode">French deck</button>
+      </div>
+    </header>
+    <main id="practice-view">
+      <div class="companion" id="practice-companion" hidden><span class="pet-icon" aria-hidden="true"></span><span class="pet-message"></span></div>
+      <p id="deck-position"></p>
+      <div class="word">
+        <h2 id="word" lang="fr">Bonjour</h2>
+        <p id="reading" lang="fr"></p>
+        <p id="meaning"></p>
+      </div>
+      <label class="voice-picker">
+        <span id="voice-label">Japanese voice</span>
+        <select id="voice" disabled><option>Loading voices…</option></select>
+      </label>
+      <div class="speech-buttons">
+        <button type="button" class="say" id="say"><span aria-hidden="true">🔊</span><span class="say-label">Say it</span></button>
+        <button type="button" class="say listen" id="listen"><span aria-hidden="true">🎤</span><span id="listen-label" class="say-label">Listen</span></button>
+        <button type="button" class="say slow" id="slow"><span aria-hidden="true">🐢</span><span class="say-label">Slow</span></button>
+        <div class="deck-buttons">
+          <button type="button" class="copy" id="next">Next</button>
+          <button type="button" class="copy" id="next-day">Next day</button>
+        </div>
+      </div>
+      <p id="deck-help" role="status"></p>
+      <section class="results" aria-label="Result card">
+        <div id="result" role="status" aria-atomic="true"></div>
+        <p id="feedback" role="status"></p>
+      </section>
+      <div>
+        <button type="button" class="copy" id="copy">Copy result</button><span id="copy-status" role="status"></span>
+      </div>
+      <button type="button" class="copy" id="enter-world">Enter world</button>
+    </main>
+    <main class="world-view" id="world-view" tabindex="-1" hidden>
+      <h2 id="world-title"></h2>
+      <div class="companion" id="world-companion" hidden><span class="pet-icon" aria-hidden="true"></span><span class="pet-message"></span></div>
+      <div class="world-board" id="world-board" aria-label="Street view">
+        <canvas id="street-view" width="900" height="520" aria-hidden="true"></canvas>
+        <div class="door-shade" id="door-shade" aria-hidden="true"></div>
+        <button type="button" class="copy map-open" id="show-world-map">World map</button>
+      </div>
+      <div class="world-controls" id="world-controls">
+        <button type="button" class="copy" data-move="turnLeft" aria-label="Turn left">←</button>
+        <button type="button" class="copy" data-move="up" aria-label="Walk up">↑</button>
+        <button type="button" class="copy" data-move="down" aria-label="Walk down">↓</button>
+        <button type="button" class="copy" data-move="turnRight" aria-label="Turn right">→</button>
+      </div>
+      <p class="shop-translation" id="world-controls-hint">W/S or ↑/↓ to walk · ←/→ to turn · A/D to walk and turn · Walk into a lit doorway</p>
+      <div class="room-controls" id="room-controls" hidden>
+        <p id="room-floor" role="status"></p>
+        <button type="button" class="copy" id="room-up">Stairs ↑</button>
+        <button type="button" class="copy" id="room-down">Stairs ↓</button>
+        <button type="button" class="copy" id="room-talk">Talk to staff</button>
+      </div>
+      <div class="neighbor-invite" id="neighbor-invite" hidden>
+        <p id="neighbor-greeting"></p>
+        <button type="button" class="copy" id="talk-neighbor">Talk</button>
+        <button type="button" class="copy" id="ignore-neighbor">Ignore person</button>
+      </div>
+      <section class="shop-panel" id="shop-panel" aria-label="Shop conversation" hidden>
+        <p id="shop-speech"></p>
+        <p class="shop-translation" id="shop-translation"></p>
+        <div class="shop-replies" id="shop-replies"></div>
+        <button type="button" class="copy shop-close" id="shop-close">Back to street</button>
+      </section>
+      <button type="button" class="copy" id="leave-world">Leave world</button>
+    </main>
+    <dialog class="world-map" id="world-map" aria-labelledby="world-map-title">
+      <div class="map-header">
+        <h2 id="world-map-title">World map</h2>
+        <form method="dialog"><button type="submit" class="copy">Close map</button></form>
+      </div>
+      <div class="map-regions" id="map-regions"></div>
+    </dialog>
+    <div class="flag-burst" id="flag-burst" aria-hidden="true" hidden></div>
+  </div>
+  <script src="packs/fr.js"></script>
+  <script src="packs/ja.js"></script>
+  <script>
+    const LANG = "ja-JP";
+    const WORDS = [{ word: "konichiwa", meaning: "hello", spoken: "こんにちは", soundGuide: "kohn-nee-chee-wah" }];
+
+    const PACK_CODE = "fr";
+    const pack = window.SAYIT_PACKS?.[PACK_CODE];
+    const japanesePack = window.SAYIT_PACKS?.ja;
+    const japaneseWords = japanesePack?.words ?? [];
+    const kanjiReadings = new Map(japaneseWords
+      .filter(entry => entry.reading && /\p{Script=Han}/u.test(entry.word))
+      .map(entry => [japaneseKana(entry.word), entry.reading]));
+    const longestKanjiWord = Math.max(0, ...Array.from(kanjiReadings.keys(), word => word.length));
+    const japaneseDeckSize = 30;
+    const japaneseDayKey = "say-it-deck:ja";
+    const frenchLang = pack?.speech_lang ?? "fr-FR";
+    const deckSize = 10;
+    const totalDays = Math.floor((pack?.words.length ?? 0) / deckSize);
+    const dayKey = "say-it-day:" + PACK_CODE;
+    const scoresKey = "say-it-scores";
+    const rewardsKey = "say-it-diamonds";
+    const rewardAmounts = { visit: 5, word: 10, deck: 50 };
+    const PASS_MATCH = 90;
+    const PASS_COUNT = 5;
+    const PASS_RULE = "after a reload the result card shows day 1, this words best % and a deck line like pass on 3/10 pass when 5 of todays 10 words are 90% or more";
+    const JAPANESE_PASS_MATCH = 95;
+    const JAPANESE_PASS_RULE = "after a reload the result card shows day 1, this words best % and a deck line like pass on 3/30 pass when 5 of todays 30 words are 95% or more";
+    const NOTHING_HEARD = "I heard nothing — click 🎤 and say the word once, clearly";
+    let day = 1;
+    let scores = {};
+    try {
+      const savedDay = Number(localStorage.getItem(dayKey));
+      if (Number.isInteger(savedDay) && savedDay >= 1 && savedDay <= totalDays) day = savedDay;
+      scores = readScores();
+    } catch {
+      // The deck can still be used when the browser blocks saving.
+    }
+    let position = 0;
+    let deck = [];
+    let word = "";
+    let dayOpened = 0;
+    let practiceFocus;
+    let japanese = true;
+    let japaneseDay = loadJapaneseDay();
+    let japanesePosition = 0;
+    const selectedVoiceByLanguage = new Map();
+    const speech = window.speechSynthesis;
+    const sayButton = document.getElementById("say");
+    const slowButton = document.getElementById("slow");
+    const listenButton = document.getElementById("listen");
+    const listenLabel = document.getElementById("listen-label");
+    const feedback = document.getElementById("feedback");
+    const voicePicker = document.getElementById("voice");
+    const result = document.getElementById("result");
+    const copyStatus = document.getElementById("copy-status");
+    const nextButton = document.getElementById("next");
+    const nextDayButton = document.getElementById("next-day");
+    const deckHelp = document.getElementById("deck-help");
+    const modeButton = document.getElementById("practice-mode");
+    const appFrame = document.querySelector(".app");
+    const flagBurst = document.getElementById("flag-burst");
+    const diamondsButton = document.getElementById("diamonds");
+    const diamondTotal = document.getElementById("diamond-total");
+    const rewardBubble = document.getElementById("reward-bubble");
+    const rewardMessage = document.getElementById("reward-message");
+    const acceptRewardButton = document.getElementById("accept-reward");
+    const rewards = new Map();
+    let diamondSpent = 0;
+    let rewardSaveFailed = false;
+    let celebrationTimer;
+
+    function refreshRewards() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(rewardsKey));
+        for (const [id, accepted] of Object.entries(saved ?? {})) {
+          const type = id.split(":", 1)[0];
+          if (Object.hasOwn(rewardAmounts, type) && typeof accepted === "boolean") {
+            rewards.set(id, accepted || rewards.get(id) === true);
+          }
+        }
+      } catch {
+        // Keep the rewards already earned in this tab.
+      }
+    }
+
+    function saveRewards() {
+      try {
+        localStorage.setItem(rewardsKey, JSON.stringify(Object.fromEntries(rewards)));
+        rewardSaveFailed = false;
+      } catch {
+        rewardSaveFailed = true;
+      }
+    }
+
+    function setRewardBubble(open) {
+      rewardBubble.hidden = !open;
+      diamondsButton.setAttribute("aria-expanded", String(open));
+    }
+
+    function showRewards() {
+      let total = 0;
+      let waiting = 0;
+      for (const [id, accepted] of rewards) {
+        const amount = rewardAmounts[id.split(":", 1)[0]];
+        if (accepted) total += amount;
+        else waiting += amount;
+      }
+      diamondTotal.textContent = Math.max(0, total - diamondSpent) + " diamonds";
+      const message = waiting ? "You earned " + waiting + " diamonds!" : "No diamonds waiting to be accepted.";
+      const status = rewardSaveFailed ? message + " This browser couldn't save your diamonds." : message;
+      if (rewardMessage.textContent !== status) rewardMessage.textContent = status;
+      acceptRewardButton.hidden = waiting === 0;
+      return waiting;
+    }
+
+    function earnRewards(ids) {
+      refreshRewards();
+      const fresh = ids.filter(id => !rewards.has(id));
+      if (fresh.length) {
+        for (const id of fresh) rewards.set(id, false);
+        saveRewards();
+        setRewardBubble(true);
+      }
+      showRewards();
+    }
+
+    function checkVisitReward() {
+      earnRewards(["visit:" + today()]);
+    }
+
+    diamondsButton.addEventListener("click", () => {
+      refreshRewards();
+      if (!rewardBubble.hidden && showRewards()) {
+        acceptRewards();
+        return;
+      }
+      setRewardBubble(rewardBubble.hidden);
+      showRewards();
+    });
+
+    function acceptRewards() {
+      refreshRewards();
+      let claimed = false;
+      for (const [id, accepted] of rewards) {
+        if (!accepted) {
+          rewards.set(id, true);
+          claimed = true;
+        }
+      }
+      if (claimed) saveRewards();
+      showRewards();
+      if (!rewardSaveFailed) setRewardBubble(false);
+    }
+
+    acceptRewardButton.addEventListener("click", () => {
+      acceptRewards();
+      diamondsButton.focus();
+    });
+    document.addEventListener("click", event => {
+      if (!rewardBubble.hidden && !acceptRewardButton.hidden
+        && !diamondsButton.contains(event.target) && !acceptRewardButton.contains(event.target)) {
+        acceptRewards();
+      }
+    }, true);
+    rewardBubble.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        setRewardBubble(false);
+        diamondsButton.focus();
+      }
+    });
+
+    function celebrateWord() {
+      clearTimeout(celebrationTimer);
+      appFrame.classList.add("word-pass");
+      flagBurst.hidden = false;
+      const flags = Array.from({ length: 12 }, (_, index) => {
+        const flag = document.createElement("i");
+        const angle = index * Math.PI / 6;
+        const distance = 66 + (index % 3) * 20;
+        flag.style.setProperty("--x", Math.round(Math.cos(angle) * distance) + "px");
+        flag.style.setProperty("--y", Math.round(Math.sin(angle) * distance) + "px");
+        flag.style.setProperty("--spin", (index % 2 ? 110 : -110) + "deg");
+        return flag;
+      });
+      flagBurst.replaceChildren(...flags);
+      celebrationTimer = setTimeout(() => {
+        appFrame.classList.remove("word-pass");
+        flagBurst.hidden = true;
+      }, 950);
+    }
+
+    function activeLanguage() {
+      return japanese ? japanesePack?.speech_lang ?? LANG : frenchLang;
+    }
+
+    function loadJapaneseDay() {
+      const ranks = japaneseWords.slice(0, japaneseDeckSize).map(entry => entry.rank);
+      try {
+        const saved = JSON.parse(localStorage.getItem(japaneseDayKey));
+        if (Number.isInteger(saved?.day) && saved.day >= 1
+          && Number.isInteger(saved.nextIndex) && saved.nextIndex <= japaneseWords.length
+          && Array.isArray(saved.ranks) && saved.ranks.length > 0 && saved.ranks.length <= japaneseDeckSize
+          && new Set(saved.ranks).size === saved.ranks.length
+          && saved.ranks.every(rank => Number.isInteger(rank) && rank > 0 && rank <= saved.nextIndex)) {
+          return saved;
+        }
+      } catch {
+        // A deck can still be used when the browser blocks saving.
+      }
+      return { day: 1, ranks, nextIndex: ranks.length };
+    }
+
+    function japaneseEntry(rank = japaneseDay.ranks[japanesePosition]) {
+      return japaneseWords[rank - 1];
+    }
+
+    function japaneseDeckPasses() {
+      return japaneseDay.ranks.filter(rank => bestScore(japaneseEntry(rank).word) >= JAPANESE_PASS_MATCH).length;
+    }
+
+    function canOpenJapaneseDay() {
+      return japaneseDay.nextIndex < japaneseWords.length && japaneseDeckPasses() >= PASS_COUNT;
+    }
+
+    function sortJapaneseDeck() {
+      japaneseDay.ranks.sort((first, second) => {
+        const firstScore = bestScore(japaneseEntry(first).word) ?? -1;
+        const secondScore = bestScore(japaneseEntry(second).word) ?? -1;
+        return firstScore - secondScore || first - second;
+      });
+      japanesePosition = 0;
+    }
+
+    function openJapaneseWord(problem = "") {
+      const entry = japaneseEntry();
+      const starter = WORDS[0];
+      word = entry?.word ?? starter.word;
+      document.getElementById("deck-position").textContent = entry
+        ? "Day " + japaneseDay.day + " · Word " + (japanesePosition + 1) + "/" + japaneseDay.ranks.length
+        : "";
+      const heading = document.getElementById("word");
+      heading.lang = "ja";
+      const letters = document.createElement("span");
+      letters.className = "word-letters";
+      letters.lang = "ja-Latn";
+      letters.textContent = entry?.reading ?? starter.word;
+      heading.replaceChildren(entry?.word ?? starter.spoken, " ", letters);
+      const reading = document.getElementById("reading");
+      reading.lang = "en";
+      const guide = entry && entry.word !== starter.spoken ? englishSoundGuide(entry.reading) : starter.soundGuide;
+      reading.textContent = guide ? "Say it like: " + guide : "";
+      document.getElementById("meaning").textContent = entry?.meaning_en ?? starter.meaning;
+      showResult({ problem: problem || (entry ? "" : "the Japanese word pack couldn't open") });
+      setBusy(false);
+    }
+
+    function englishSoundGuide(reading = "") {
+      const vowels = { a: "ah", i: "ee", u: "oo", e: "eh", o: "oh", ā: "aah", ī: "eee", ū: "ooo", ē: "ehh", ō: "ohh" };
+      return reading.toLowerCase().split(/\s+/u).map(part => {
+        const beats = part.match(/(?:(?:sh|ch|ts|[bcdfghjklmnpqrstvwxyz]y?)?[aiueoāīūēō]|[^-])/gu) ?? [];
+        return beats.map(beat => beat.replace(/[aiueoāīūēō]$/u, vowel => vowels[vowel]))
+          .join("-").replace(/-n(?=-|$)/gu, "n");
+      }).join(" ");
+    }
+
+    function openNextJapaneseDay() {
+      if (!canOpenJapaneseDay()) return;
+      const unfinished = japaneseDay.ranks.filter(rank => (bestScore(japaneseEntry(rank).word) ?? 0) < JAPANESE_PASS_MATCH);
+      const fresh = japaneseWords.slice(japaneseDay.nextIndex, japaneseDay.nextIndex + japaneseDeckSize - unfinished.length);
+      const next = {
+        day: japaneseDay.day + 1,
+        ranks: [...unfinished, ...fresh.map(entry => entry.rank)],
+        nextIndex: japaneseDay.nextIndex + fresh.length
+      };
+      let problem = "";
+      try {
+        localStorage.setItem(japaneseDayKey, JSON.stringify(next));
+      } catch {
+        problem = "this browser couldn't save your day";
+      }
+      japaneseDay = next;
+      sortJapaneseDeck();
+      openJapaneseWord(problem);
+    }
+
+    function readScores() {
+      const saved = JSON.parse(localStorage.getItem(scoresKey));
+      return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    }
+
+    function scoreKey(text) {
+      return (japanese ? "ja" : PACK_CODE) + ":" + text;
+    }
+
+    function bestScore(text) {
+      const score = scores[scoreKey(text)];
+      return Number.isFinite(score) && score >= 0 && score <= 100 ? score : undefined;
+    }
+
+    function saveBest(match) {
+      try {
+        for (const [key, score] of Object.entries(readScores())) {
+          if (typeof scores[key] !== "number" || score > scores[key]) scores[key] = score;
+        }
+      } catch {
+        // Keep the scores already available in this tab.
+      }
+
+      const previous = bestScore(word);
+      const key = scoreKey(word);
+      let problem = "";
+      if (match > (previous ?? -1)) {
+        scores[key] = match;
+        try {
+          localStorage.setItem(scoresKey, JSON.stringify(scores));
+        } catch {
+          problem = "this browser couldn't save your best score";
+        }
+      }
+      const earned = [];
+      if (previous === undefined && match === 100) earned.push("word:" + key);
+      if (japanese ? japaneseDay.ranks.length > 0 && japaneseDeckPasses() === japaneseDay.ranks.length
+        : deck.length > 0 && deckPasses() === deck.length) {
+        earned.push(japanese ? "deck:ja:" + japaneseDay.day : "deck:" + PACK_CODE + ":" + day);
+      }
+      if (earned.length) earnRewards(earned);
+      return problem;
+    }
+
+    function deckPasses() {
+      return deck.filter(entry => bestScore(entry.word) >= PASS_MATCH).length;
+    }
+
+    function today() {
+      const date = new Date();
+      return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+    }
+
+    function loadDayOpened() {
+      const key = dayKey + ":opened";
+      const date = today();
+      try {
+        const saved = JSON.parse(localStorage.getItem(key));
+        if (saved?.day === day && Number.isInteger(saved.date) && saved.date > 0) return saved.date;
+        localStorage.setItem(key, JSON.stringify({ day, date }));
+      } catch {
+        // The day can still be completed in this tab.
+      }
+      return date;
+    }
+
+    function canOpenNextDay() {
+      return day < totalDays && (today() > dayOpened || deckPasses() === deckSize);
+    }
+
+    function updateDeckButtons() {
+      const busy = sayButton.disabled;
+      if (japanese) {
+        nextButton.disabled = busy || japaneseDay.ranks.length < 2;
+        nextDayButton.disabled = busy || !canOpenJapaneseDay();
+        deckHelp.textContent = japaneseDay.ranks.length && japaneseDay.nextIndex < japaneseWords.length && !canOpenJapaneseDay()
+          ? "Get " + PASS_COUNT + " words to " + JAPANESE_PASS_MATCH + "% to open the next day."
+          : "";
+        return;
+      }
+      const wordPassed = bestScore(word) >= PASS_MATCH;
+      const dayUnlocked = canOpenNextDay();
+      nextButton.disabled = busy || !wordPassed;
+      nextDayButton.disabled = busy || !dayUnlocked;
+      const tips = [];
+      if (word && !wordPassed) tips.push("Match " + PASS_MATCH + "% or higher to unlock Next.");
+      if (day < totalDays && !dayUnlocked) tips.push("Next day opens tomorrow or after all " + deckSize + " words pass.");
+      const help = tips.join(" ");
+      if (deckHelp.textContent !== help) deckHelp.textContent = help;
+    }
+
+    function openWord(problem = "") {
+      const entry = deck[position];
+      word = entry?.word ?? "";
+      document.getElementById("deck-position").textContent = entry
+        ? "Day " + day + " · Word " + (position + 1) + "/" + deckSize : "";
+      document.getElementById("word").textContent = word || "French deck";
+      document.getElementById("reading").textContent = entry?.reading ?? "";
+      document.getElementById("meaning").textContent = entry?.meaning_en ?? "";
+      showResult({ problem });
+      setBusy(false);
+    }
+
+    function openDay(problem) {
+      const first = (day - 1) * deckSize;
+      deck = pack?.words.slice(first, first + deckSize) ?? [];
+      if (deck.length) dayOpened = loadDayOpened();
+      startDeck(problem);
+    }
+
+    function startDeck(problem) {
+      deck.sort((first, second) => {
+        const scoreOrder = (bestScore(first.word) ?? -1) - (bestScore(second.word) ?? -1);
+        return scoreOrder || first.rank - second.rank;
+      });
+      position = 0;
+      openWord(problem);
+    }
+
+    nextButton.addEventListener("click", () => {
+      if (nextButton.disabled) return;
+      if (japanese) {
+        japanesePosition = (japanesePosition + 1) % japaneseDay.ranks.length;
+        if (japanesePosition === 0) sortJapaneseDeck();
+        openJapaneseWord();
+        return;
+      }
+      if (position + 1 === deck.length) {
+        startDeck();
+      } else {
+        position++;
+        openWord();
+      }
+    });
+
+    nextDayButton.addEventListener("click", () => {
+      if (japanese) {
+        if (!sayButton.disabled) openNextJapaneseDay();
+        return;
+      }
+      if (!canOpenNextDay() || sayButton.disabled) return;
+      day++;
+      let problem = "";
+      try {
+        localStorage.setItem(dayKey, String(day));
+      } catch {
+        problem = "this browser couldn't save your day";
+      }
+      openDay(problem);
+    });
+    window.addEventListener("focus", updateDeckButtons);
+    document.addEventListener("visibilitychange", updateDeckButtons);
+
+    function matchingVoices() {
+      const language = activeLanguage().split("-")[0].toLowerCase();
+      return (speech?.getVoices() ?? []).filter(voice => voice.lang.toLowerCase().split("-")[0] === language);
+    }
+
+    function updateVoicePicker(voices) {
+      const language = activeLanguage();
+      const voice = voices.find(item => item.voiceURI === selectedVoiceByLanguage.get(language))
+        ?? voices.find(item => item.lang.toLowerCase() === language.toLowerCase())
+        ?? voices[0];
+      voicePicker.replaceChildren(...voices.map(item => new Option(item.name, item.voiceURI)));
+      if (voice) {
+        voicePicker.value = voice.voiceURI;
+      } else {
+        voicePicker.add(new Option(japanese ? "No Japanese voices" : "No French voices", ""));
+      }
+      voicePicker.disabled = sayButton.disabled || !voice;
+      return voice;
+    }
+
+    function showResult({ heard = "", match, different = new Set(), problem = "" } = {}) {
+      if (japanese) {
+        const best = bestScore(word);
+        const passed = japaneseDeckPasses();
+        const lines = [
+          "RESULT CARD · Goal 4 · MY DECK",
+          "word: " + word,
+          "I heard: " + (heard ? formatJapaneseGuess(heard) : "—"),
+          "match: " + (match === undefined ? "—" : match + "%"),
+          "day: " + (japaneseDay.ranks.length ? japaneseDay.day : "—"),
+          "best: " + (best === undefined ? "—" : best + "%"),
+          "deck: pass on " + passed + "/" + japaneseDay.ranks.length
+        ];
+        if (problem) lines.push("problem: " + problem);
+        const wordPassed = match > JAPANESE_PASS_MATCH;
+        lines.push(wordPassed ? "word result: PASS" : "PASS rule: " + JAPANESE_PASS_RULE);
+        lines.push(passed >= PASS_COUNT ? "→ PASS" : "→ NOT YET");
+        writeResultLines(lines, different);
+        feedback.textContent = "";
+        copyStatus.textContent = "";
+        return;
+      }
+      const best = bestScore(word);
+      const passed = deckPasses();
+      const lines = [
+        "RESULT CARD · Goal 4 · MY DECK",
+        "word: " + (word || "—"),
+        "I heard: " + (heard || "—"),
+        "match: " + (match === undefined ? "—" : match + "%"),
+        "day: " + (word ? day : "—"),
+        "best: " + (best === undefined ? "—" : best + "%"),
+        "deck: pass on " + passed + "/" + deckSize
+      ];
+      if (problem) lines.push("problem: " + problem);
+      lines.push("PASS rule: " + PASS_RULE);
+      writeResultLines(lines, different);
+      result.append("\n");
+      if (passed >= PASS_COUNT) {
+        const pass = document.createElement("strong");
+        pass.textContent = "→ PASS";
+        result.append(pass);
+      } else {
+        result.append("→ NOT YET");
+      }
+      feedback.textContent = heard && match < 100 ? "Tap 🐢 Slow to hear " + word + ", then tap 🎤 Listen and try again." : "";
+      copyStatus.textContent = "";
+    }
+
+    function writeResultLines(lines, different) {
+      if (japanese) {
+        const wordLine = document.createElement("strong");
+        wordLine.textContent = "word: ";
+        appendHighlightedWord(different, wordLine);
+        const heardLine = document.createElement("strong");
+        heardLine.textContent = lines[2];
+        result.replaceChildren(lines[0] + "\n", wordLine, "\n", heardLine);
+        for (const line of lines.slice(3)) {
+          result.append("\n");
+          if (/^(match:|best:|word result:)/u.test(line)) {
+            const score = document.createElement("strong");
+            score.className = "score-value";
+            score.textContent = line;
+            result.append(score);
+          } else {
+            result.append(line);
+          }
+        }
+        return;
+      }
+      if (different.size) {
+        result.replaceChildren(lines[0] + "\nword: ");
+        appendHighlightedWord(different);
+        result.append("\n" + lines.slice(2).join("\n"));
+      } else {
+        result.textContent = lines.join("\n");
+      }
+    }
+
+    function appendHighlightedWord(different, target = result) {
+      for (const [index, letter] of Array.from(word.normalize("NFC")).entries()) {
+        if (different.has(index)) {
+          const highlight = document.createElement("span");
+          highlight.className = "different-letter";
+          highlight.textContent = letter;
+          target.append(highlight);
+        } else {
+          target.append(letter);
+        }
+      }
+    }
+
+    function setBusy(busy, button) {
+      if (busy) practiceFocus = document.activeElement === button ? button : undefined;
+      sayButton.disabled = slowButton.disabled = listenButton.disabled = busy || !word;
+      modeButton.disabled = busy;
+      voicePicker.disabled = busy || !voicePicker.value;
+      updateDeckButtons();
+      if (!busy && practiceFocus) {
+        if (document.activeElement === document.body) practiceFocus.focus({ preventScroll: true });
+        practiceFocus = undefined;
+      }
+    }
+
+    function loadVoices() {
+      if (!speech || speech.getVoices().length) return Promise.resolve(matchingVoices());
+      return new Promise(resolve => {
+        function finish() {
+          clearTimeout(timer);
+          speech.removeEventListener("voiceschanged", finish);
+          resolve(matchingVoices());
+        }
+        const timer = setTimeout(finish, 1500);
+        speech.addEventListener("voiceschanged", finish);
+      });
+    }
+
+    async function speakWord(rate, buttonLabel, button) {
+      const label = button.querySelector(".say-label");
+      const idleLabel = label.textContent;
+      label.textContent = "Playing…";
+      setBusy(true, button);
+      function finishPlaying() {
+        label.textContent = idleLabel;
+        setBusy(false);
+      }
+      const voices = await loadVoices();
+      const voice = updateVoicePicker(voices);
+      if (!voice) {
+        showResult({ problem: "no voice for " + (japanese ? "Japanese" : "French") + " on this computer" });
+        finishPlaying();
+        return;
+      }
+
+      function speechFailed() {
+        showResult({ problem: "the browser couldn't say the word — click " + buttonLabel + " to try again" });
+        finishPlaying();
+      }
+
+      try {
+        const line = new SpeechSynthesisUtterance(japanese ? japaneseEntry()?.word ?? WORDS[0].spoken : word);
+        line.lang = activeLanguage();
+        line.voice = voice;
+        line.rate = rate;
+        line.onend = finishPlaying;
+        line.onerror = speechFailed;
+        speech.speak(line);
+      } catch {
+        speechFailed();
+      }
+    }
+
+    sayButton.addEventListener("click", () => speakWord(1, "🔊 Say it", sayButton));
+    slowButton.addEventListener("click", () => speakWord(0.7, "🐢 Slow", slowButton));
+
+    function compareWord(heard, expectedWord = word) {
+      const letters = text => Array.from(text.normalize("NFC"))
+        .map((letter, index) => ({ letter: letter.toLocaleLowerCase(activeLanguage()), index }))
+        .filter(({ letter }) => /[\p{L}\p{N}]/u.test(letter));
+      const target = letters(expectedWord);
+      const attempt = letters(heard);
+      const distances = [Array.from({ length: attempt.length + 1 }, (_, index) => index)];
+
+      for (const [index, expected] of target.entries()) {
+        const previous = distances[index];
+        const current = [index + 1];
+        for (const [position, other] of attempt.entries()) {
+          current.push(Math.min(
+            current[position] + 1,
+            previous[position + 1] + 1,
+            previous[position] + Number(expected.letter !== other.letter)
+          ));
+        }
+        distances.push(current);
+      }
+
+      const length = Math.max(target.length, attempt.length);
+      let row = target.length;
+      let column = attempt.length;
+      const match = length ? Math.round(100 * (length - distances[row][column]) / length) : 100;
+      const different = new Set();
+
+      while (row > 0) {
+        const expected = target[row - 1];
+        const distance = distances[row][column];
+        const sameLetter = column > 0 && expected.letter === attempt[column - 1].letter;
+
+        if (sameLetter && distance === distances[row - 1][column - 1]) {
+          row--;
+          column--;
+        } else if (distance === distances[row - 1][column] + 1) {
+          different.add(expected.index);
+          row--;
+        } else if (column > 0 && distance === distances[row][column - 1] + 1) {
+          column--;
+        } else {
+          different.add(expected.index);
+          row--;
+          column--;
+        }
+      }
+
+      return { match, different };
+    }
+
+    function japaneseKana(text) {
+      return text.normalize("NFKC")
+        .replace(/[ァ-ヶ]/gu, letter => String.fromCharCode(letter.charCodeAt(0) - 0x60));
+    }
+
+    function formatJapaneseGuess(text) {
+      const kana = japaneseKana(text);
+      const parts = [];
+      let plain = "";
+      for (let start = 0; start < kana.length;) {
+        const remaining = kana.slice(start);
+        const todayTopic = remaining.startsWith("今日は") && remaining.slice(3).trim().length > 0
+          && !/^[。！？!?]/u.test(remaining.slice(3).trim());
+        let length = todayTopic ? 3 : Math.min(longestKanjiWord, remaining.length);
+        let reading = todayTopic ? "kyou wa" : undefined;
+        while (!reading && length > 0) {
+          reading = kanjiReadings.get(remaining.slice(0, length));
+          if (!reading) length--;
+        }
+        if (reading) {
+          if (plain) parts.push(japaneseInEnglishLetters(plain) || plain);
+          parts.push(reading);
+          plain = "";
+          start += length;
+        } else {
+          const character = Array.from(remaining)[0];
+          if (/\p{Script=Han}/u.test(character)) {
+            if (plain) parts.push(japaneseInEnglishLetters(plain) || plain);
+            parts.push(character);
+            plain = "";
+          } else {
+            plain += character;
+          }
+          start += character.length;
+        }
+      }
+      if (plain) parts.push(japaneseInEnglishLetters(plain) || plain);
+      return parts.join(" ").replace(/[。！？、]/gu, mark => ({ "。": ".", "！": "!", "？": "?", "、": "," })[mark])
+        .replace(/\s+([.,!?])/gu, "$1").replace(/\s+/gu, " ").trim();
+    }
+
+    function japaneseInEnglishLetters(heard) {
+      const kana = japaneseKana(heard);
+      if (/\p{Script=Han}/u.test(kana)) return "";
+
+      const syllables = Object.fromEntries([
+        ["あいうえお", "a i u e o"], ["かきくけこ", "ka ki ku ke ko"],
+        ["さしすせそ", "sa shi su se so"], ["たちつてと", "ta chi tsu te to"],
+        ["なにぬねの", "na ni nu ne no"], ["はひふへほ", "ha hi fu he ho"],
+        ["まみむめも", "ma mi mu me mo"], ["やゆよ", "ya yu yo"],
+        ["らりるれろ", "ra ri ru re ro"], ["わをん", "wa o n"],
+        ["がぎぐげご", "ga gi gu ge go"], ["ざじずぜぞ", "za ji zu ze zo"],
+        ["だぢづでど", "da ji zu de do"], ["ばびぶべぼ", "ba bi bu be bo"],
+        ["ぱぴぷぺぽ", "pa pi pu pe po"], ["ぁぃぅぇぉ", "a i u e o"],
+        ["っゃゅょゔ", "~ ya yu yo vu"]
+      ].flatMap(([letters, sounds]) => sounds.split(" ").map((sound, index) => [letters[index], sound])));
+
+      return kana.replace(/こんにちは/gu, "konnichiwa")
+        .replace(/[ぁ-ゖ][ゃゅょぁぃぅぇぉ]?/gu, chunk => {
+          const [first, second] = chunk;
+          const sound = syllables[first] ?? first;
+          if (!second) return sound;
+          const ending = syllables[second];
+          if (/[ゃゅょ]/u.test(second) && sound.endsWith("i")) {
+            return sound.slice(0, -1) + (/^(shi|chi|ji)$/u.test(sound) ? ending.slice(1) : ending);
+          }
+          return sound.replace(/[aiueo]$/u, "") + ending;
+        })
+        .replace(/~(ch|[bcdfghjklmnpqrstvwxyz])/gu, (_, sound) => (sound === "ch" ? "t" : sound) + sound)
+        .replace(/([aiueo])ー/gu, "$1$1")
+        .replace(/~/gu, "");
+    }
+
+    function compareJapanese(heard) {
+      const normalized = japaneseKana(heard).toLowerCase();
+      const entry = japaneseEntry();
+      const native = compareWord(normalized, japaneseKana(entry?.word ?? WORDS[0].spoken));
+      const inLetters = /^[\p{Script=Latin}\p{M}\s'-]+$/u.test(normalized);
+      const reading = entry?.reading ?? WORDS[0].word;
+      const displayReading = japaneseKana(reading).toLowerCase();
+      const heardReading = japaneseInEnglishLetters(normalized);
+      const sounds = heardReading ? compareWord(heardReading, displayReading).match : 0;
+      const starterSpelling = entry?.word === WORDS[0].spoken || !entry ? compareWord(normalized, WORDS[0].word).match : 0;
+      const match = Math.max(native.match, sounds, starterSpelling);
+      const different = match < 100 && !inLetters && entry ? native.different : new Set();
+      return { heard, match, different };
+    }
+
+    function listeningProblem(error) {
+      switch (error) {
+        case "not-allowed":
+          return location.protocol === "file:"
+            ? "mic blocked — refresh the page (round arrow), click 🎤, choose Allow while visiting the site"
+            : "mic blocked — click the icon left of the address, Site settings, Microphone, Allow, then reload";
+        case "audio-capture": return "no microphone — plug in headphones with a mic";
+        case "no-speech": return NOTHING_HEARD;
+        default: return "listening stopped — click 🎤 Listen to try again";
+      }
+    }
+
+    listenButton.addEventListener("click", () => {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        showResult({ problem: "this browser can't listen — use Chrome" });
+        return;
+      }
+
+      let recognition;
+      let timer;
+      let finished = false;
+      const deadline = performance.now() + 10000;
+      function finish(outcome) {
+        if (finished) return;
+        finished = true;
+        clearTimeout(timer);
+        showResult(outcome);
+        if (japanese && outcome.match > JAPANESE_PASS_MATCH) celebrateWord();
+        listenLabel.textContent = "Listen";
+        setBusy(false);
+      }
+
+      showResult();
+      setBusy(true, listenButton);
+      listenLabel.textContent = "Listening…";
+
+      try {
+        recognition = new Recognition();
+        recognition.lang = activeLanguage();
+        recognition.onresult = event => {
+          const answer = event.results[event.resultIndex][0];
+          const heard = answer.transcript.trim().replace(/\s+/g, " ");
+          if (!/\p{L}/u.test(heard) || performance.now() > deadline) {
+            finish({ problem: NOTHING_HEARD });
+            return;
+          }
+          if (finished) return;
+          if (japanese) {
+            const comparison = compareJapanese(heard);
+            finish({ ...comparison, problem: japaneseEntry() ? saveBest(comparison.match) : "" });
+            return;
+          }
+          const comparison = compareWord(heard);
+          finish({ heard, ...comparison, problem: saveBest(comparison.match) });
+        };
+        recognition.onerror = event => finish({ problem: listeningProblem(event.error) });
+        recognition.onend = () => finish({ problem: NOTHING_HEARD });
+        timer = setTimeout(() => {
+          finish({ problem: NOTHING_HEARD });
+          recognition.abort();
+        }, 10000);
+        recognition.start();
+      } catch (error) {
+        finish({ problem: listeningProblem(error.name === "NotAllowedError" ? "not-allowed" : "") });
+      }
+    });
+
+    document.getElementById("copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(result.textContent);
+        copyStatus.textContent = "Copied";
+      } catch {
+        const selection = window.getSelection();
+        const range = document.createRange();
+        range.selectNodeContents(result);
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copyStatus.textContent = "Press Ctrl+C to copy.";
+      }
+    });
+
+    function refreshVoicePicker() {
+      if (sayButton.disabled) return;
+      updateVoicePicker(matchingVoices());
+    }
+
+    voicePicker.addEventListener("change", () => {
+      selectedVoiceByLanguage.set(activeLanguage(), voicePicker.value);
+    });
+
+    function openPracticeMode() {
+      appFrame.classList.toggle("japanese", japanese);
+      modeButton.textContent = japanese ? "French deck" : "Japanese deck";
+      document.getElementById("voice-label").textContent = japanese ? "Japanese voice" : "French voice";
+      const wordHeading = document.getElementById("word");
+      if (japanese) {
+        openJapaneseWord();
+      } else {
+        wordHeading.lang = "fr";
+        document.getElementById("reading").lang = "fr";
+        if (deck.length) openWord();
+        else openDay(totalDays ? "" : "the French word pack couldn't open");
+      }
+      refreshVoicePicker();
+    }
+
+    modeButton.addEventListener("click", () => {
+      japanese = !japanese;
+      openPracticeMode();
+    });
+    sortJapaneseDeck();
+    openPracticeMode();
+    refreshRewards();
+    if (showRewards()) setRewardBubble(true);
+    checkVisitReward();
+    window.addEventListener("focus", checkVisitReward);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) checkVisitReward();
+    });
+    window.addEventListener("storage", event => {
+      if (event.key === rewardsKey) {
+        refreshRewards();
+        if (!showRewards()) setRewardBubble(false);
+      }
+    });
+    speech?.addEventListener("voiceschanged", refreshVoicePicker);
+    if (speech && !speech.getVoices().length) loadVoices().then(refreshVoicePicker);
+  </script>
+  <script>
+    const worldKey = "say-it-worlds";
+    const questDuration = 45 * 60 * 1000;
+    const eggTypes = [
+      { id: "cloud", icon: "☁️", monster: "🐉", name: "Cloud", ja: "雲の卵", fr: "Œuf nuage" },
+      { id: "spark", icon: "⚡", monster: "🦁", name: "Spark", ja: "雷の卵", fr: "Œuf éclair" },
+      { id: "moss", icon: "🌿", monster: "🐲", name: "Moss", ja: "苔の卵", fr: "Œuf mousse" }
+    ];
+    const japanDistricts = [
+      ["West neighborhood", [
+        ["home", "畳の家", "Tatami home"], ["tea", "茶室", "Matcha tea house"],
+        ["homemade", "手作り", "Homemade goods"], ["apartments", "アパート", "Apartments"],
+        ["wash", "卵のお手入れ", "Egg wash"], ["station", "西口駅", "West station"],
+        ["mochi", "餅屋", "Mochi shop"]
+      ]],
+      ["Neon city", [
+        ["food", "すし", "Sushi shop"], ["style", "サロン", "Pet salon"],
+        ["station", "中央駅", "Central station"], ["eggs", "卵屋", "Egg shop"],
+        ["omurice", "オムライス", "Omurice dining"], ["hotel", "ホテル", "Grand hotel"],
+        ["boutique", "ブティック", "Boutique"], ["photo", "プリクラ", "Photo booth"],
+        ["transport", "レンタカー", "Car and bicycle shop"], ["festival", "祭り", "Festival stage"],
+        ["tower", "東京タワー", "Tower plaza"], ["apartments", "アパート", "City apartments"],
+        ["vendor", "屋台", "Street food stall"], ["plaza", "盆踊り", "Festival square"]
+      ]],
+      ["Seaside", [
+        ["market", "魚市場", "Fish market"], ["beach", "海辺", "Beach"],
+        ["station", "海辺駅", "Seaside station"], ["food", "すし", "Harbor sushi"],
+        ["homemade", "手作り", "Harbor goods"], ["festival", "港の祭り", "Harbor stage"],
+        ["vendor", "屋台", "Harbor food stall"]
+      ]]
+    ];
+    const parisDistricts = [["Paris quarter", [
+      ["eggs", "Œufs", "Egg shop"], ["food", "Café", "Café"],
+      ["wash", "Lavage", "Egg wash"], ["style", "Salon", "Salon"],
+      ["tea", "Boulangerie", "Bakery"], ["home", "Maison", "Tall house"],
+      ["tower", "Tour Eiffel", "Eiffel Tower"], ["louvre", "Louvre", "Louvre"],
+      ["ride", "Vélo", "Bicycle"]
+    ]]];
+    const streetGroups = [
+      [{ x: 47, y: 69, looks: ["family","child","family"], ja: "お茶を飲みに行こう。", en: "Let’s go for tea." },
+       { x: 54, y: 49, looks: ["food","office"], ja: "このお菓子、手作りだって。", en: "They make these sweets by hand." },
+       { x: 45, y: 31, looks: ["office","family"], ja: "桜がきれいですね。", en: "The cherry blossoms are beautiful." }],
+      [{ x: 46, y: 69, activity: "food", looks: ["food","fashion","fashion"], ja: "先に何か食べない？", en: "Want to get something to eat first?" },
+       { x: 57, y: 39, activity: "photo", looks: ["fashion","fashion","fashion","fashion"], ja: "次はプリクラに行こう！", en: "Let’s go to the photo booth next!" },
+       { x: 53, y: 75, looks: ["family","child","family"], ja: "信号が青になったら渡ろうね。", en: "Let’s cross when the light turns green." },
+       { x: 42, y: 51, activity: "omurice", looks: ["fashion","office"], ja: "夕ご飯、どこにする？", en: "Where should we go for dinner?" },
+       { x: 59, y: 56, looks: ["visitor","visitor","visitor"], ja: "駅はこっちかな？", en: "Do you think the station is this way?" },
+       { x: 48, y: 29, looks: ["office","office","food"], ja: "仕事のあと、お祭りに行く？", en: "Are you going to the festival after work?" },
+       { x: 54, y: 18, looks: ["office","office","office"], ja: "電車、そろそろ来るね。", en: "The train should be here soon." }],
+      [{ x: 45, y: 72, looks: ["fishing","fishing","fishing"], ja: "今朝はアジがたくさん取れたよ。", en: "We caught a lot of horse mackerel this morning." },
+       { x: 60, y: 62, looks: ["fishing","fishing"], ja: "この魚を市場へ運ぼう。", en: "Let’s take these fish to the market." },
+       { x: 48, y: 46, looks: ["fishing","fishing","food"], ja: "海風が強くなってきたね。", en: "The sea breeze is picking up." },
+       { x: 61, y: 32, looks: ["family","child","visitor"], ja: "砂浜まで歩こうか。", en: "Shall we walk to the beach?" }]
+    ];
+    const careChoices = [
+      ["rinse", "すすいでください。", "Rincez-le, s’il vous plaît.", "Rinse my egg, please."],
+      ["brush", "ブラシで洗ってください。", "Brossez-le, s’il vous plaît.", "Brush my egg, please."],
+      ["scrub", "こすって洗ってください。", "Frottez-le, s’il vous plaît.", "Scrub my egg, please."]
+    ];
+    const emptyTown = () => ({ pet: null, home: false, returned: false });
+    let worldState = { spent: 0, ja: emptyTown(), fr: emptyTown() };
+    let storedWorld;
+    try {
+      storedWorld = localStorage.getItem(worldKey);
+      const saved = JSON.parse(storedWorld);
+      if (saved && Number.isSafeInteger(saved.spent) && saved.spent >= 0 && saved.ja && saved.fr) worldState = saved;
+    } catch {
+      // Practice is still available when saving is blocked.
+    }
+    diamondSpent = worldState.spent;
+    showRewards();
+
+    const practiceView = document.getElementById("practice-view");
+    const worldView = document.getElementById("world-view");
+    const worldBoard = document.getElementById("world-board");
+    const streetCanvas = document.getElementById("street-view");
+    const street = streetCanvas.getContext("2d");
+    const doorShade = document.getElementById("door-shade");
+    const mapDialog = document.getElementById("world-map");
+    const mapRegions = document.getElementById("map-regions");
+    const neighborInvite = document.getElementById("neighbor-invite");
+    const neighborGreeting = document.getElementById("neighbor-greeting");
+    const panel = document.getElementById("shop-panel");
+    const roomControls = document.getElementById("room-controls");
+    const floorLabel = document.getElementById("room-floor");
+    const roomUp = document.getElementById("room-up");
+    const roomDown = document.getElementById("room-down");
+    const speechBubble = document.getElementById("shop-speech");
+    const translation = document.getElementById("shop-translation");
+    const replies = document.getElementById("shop-replies");
+    const enterWorld = document.getElementById("enter-world");
+    const leaveWorld = document.getElementById("leave-world");
+    let player = { x: 150, y: 84, angle: 0 };
+    let bike = false;
+    let activeDoor;
+    let streetPlaces = [];
+    let walkers = [];
+    let invitedWalker;
+    let nextInvite = 0;
+    let inside = "";
+    let indoorRoom;
+    let enteringDoor;
+    let exitPosition;
+    let queueTimer;
+    let queueCount = 0;
+    let diningVisits = 0;
+    // Each floor lists its name, then its main furniture in walking order.
+    const shopLayouts = {
+      eggs: ["#8069a8",6,["Egg nursery","Incubator gallery"],[["eggs","shelf","eggs","plants"],["eggs","sofa","shelf","eggs"]]],
+      wash: ["#659ca5",6,["Washing room","Drying room"],[["bath","shelf","bath","plants"],["shelf","bath","sofa","plants"]]],
+      food: ["#b16e68",7,["Sushi counter","Dining room"],[["sushi","table","sushi","counter"],["table","table","sushi","table"]]],
+      omurice: ["#c6845f",7,["Omelette kitchen","Upstairs dining"],[["omelette","counter","table","table"],["table","omelette","table","sofa"]]],
+      mochi: ["#a66c88",7,["Daifuku counter","Sweet-making room"],[["mochi","counter","mochi","plants"],["mochi","table","shelf","mochi"]]],
+      homemade: ["#9b7454",7,["Homemade goods","Workshop"],[["shelf","counter","bun","plants"],["table","shelf","bun","sofa"]]],
+      market: ["#557a83",5,["Fish market","Market café"],[["fish","fish","counter","shelf"],["table","table","fish","sofa"]]],
+      boutique: ["#754678",7,["Clothing racks","Fitting lounge"],[["clothes","clothes","counter","mirror"],["mirror","sofa","clothes","plants"]]],
+      style: ["#9c648c",7,["Hair salon","Styling studio"],[["mirror","chair","mirror","chair"],["chair","mirror","sofa","shelf"]]],
+      hotel: ["#96775d",5,["Hotel lobby","Guest lounge","Roof lounge"],[["sofa","counter","plants","sofa"],["table","sofa","plants","shelf"],["plants","table","plants","sofa"]]],
+      tea: ["#778359",6,["Tea room","Quiet tatami room"],[["tea","table","plants","shelf"],["tea","plants","table","shelf"]]],
+      home: ["#8a795f",6,["Monster home","Upstairs bedroom"],[["sofa","plants","table","shelf"],["bed","bed","shelf","plants"]]],
+      apartments: ["#81939a",5,["Apartment lobby","Upstairs hallway"],[["plants","sofa","counter","shelf"],["plants","shelf","sofa","plants"]]],
+      transport: ["#547d8c",5,["Rental showroom","Bicycle workshop"],[["bike","counter","bike","shelf"],["bike","shelf","bike","table"]]],
+      photo: ["#ad6fa7",5,["Photo booth","Sticker studio"],[["photo","mirror","photo","sofa"],["photo","shelf","table","mirror"]]],
+      festival: ["#965c6a",7,["Festival hall","Balcony"],[["drum","drum","counter","table"],["sofa","table","drum","plants"]]],
+      louvre: ["#8e7b8b",5,["Museum entrance","Upstairs gallery"],[["art","art","sofa","plants"],["art","art","art","sofa"]]],
+      station: ["#578c82",5,["Ticket hall","Platform access"],[["counter","shelf","sofa","plants"],["sofa","counter","shelf","plants"]]]
+    };
+    const shopTouches = {
+      food:[0,"すし","#263d75",[[5,11],[21,15],[8,22],[19,25]]],
+      omurice:[1,"洋食","#ba6150",[[8,8],[13,7],[5,23],[20,20]]],
+      mochi:[2,"和菓子","#c16d93",[[6,10],[16,7],[20,18],[5,25]]],
+      market:[3,"鮮魚","#2e8296",[[6,10],[6,18],[20,10],[20,19]]],
+      tea:[4,"抹茶","#708c58",[[8,9],[14,12],[6,24],[20,24]]],
+      boutique:[5,"洋服","#965aa9",[[5,11],[21,12],[17,7],[22,22]]],
+      style:[6,"美容室","#cd766d",[[5,9],[7,13],[22,11],[19,17]]],
+      photo:[7,"プリクラ","#7954ae",[[5,11],[20,9],[22,19],[8,25]]],
+      station:[8,"改札","#448975",[[14,7],[5,14],[21,22],[7,24]]],
+      hotel:[9,"ロビー","#9f7754",[[6,13],[14,7],[23,18],[19,23]]],
+      festival:[10,"お祭り","#b64b50",[[6,9],[20,9],[13,6],[21,22]]],
+      home:[11,"玄関","#82714d",[[7,14],[21,8],[14,18],[22,25]]],
+      eggs:[null,"卵屋","#9280c1",[[7,13],[6,22],[21,13],[22,23]]],
+      wash:[null,"お手入れ","#639caa",[[6,13],[13,6],[20,13],[21,24]]],
+      homemade:[null,"手作り","#b17f52",[[5,12],[18,8],[6,20],[19,24]]],
+      apartments:[null,"入口","#7898a0",[[5,8],[23,12],[15,5],[22,24]]],
+      transport:[null,"貸自転車","#508d9b",[[6,11],[14,6],[21,11],[22,24]]]
+    };
+    let sceneryFrame;
+    let lastSceneFrame = 0;
+    let lastMotionFrame;
+    let walkSpeed = 0;
+    let turnSpeed = 0;
+    let screenStep;
+    const walkingKeys = new Set();
+    const walkingDirections = {
+      ArrowLeft: "turnLeft", ArrowRight: "turnRight", ArrowUp: "up", ArrowDown: "down",
+      a: "arcLeft", d: "arcRight", w: "up", s: "down", q: "turnLeft", e: "turnRight"
+    };
+    let visitDistrict = "";
+    let festivalPlaying = false;
+    let photoPose = false;
+    const reducedWorldMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let lastTick = Date.now();
+    let song;
+
+    function townCode() {
+      return japanese ? "ja" : "fr";
+    }
+
+    function saveWorld(state) {
+      try {
+        const serialized = JSON.stringify(state);
+        localStorage.setItem(worldKey, serialized);
+        storedWorld = serialized;
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function refreshWorld() {
+      try {
+        const serialized = localStorage.getItem(worldKey);
+        if (!serialized || serialized === storedWorld) return;
+        const saved = JSON.parse(serialized);
+        if (!Number.isSafeInteger(saved?.spent) || saved.spent < 0 || !saved.ja || !saved.fr) return;
+        storedWorld = serialized;
+        worldState = saved;
+        lastTick = Date.now();
+        diamondSpent = saved.spent;
+        showRewards();
+        showCompanion();
+      } catch {
+        // Keep the last loaded world when saving is unavailable.
+      }
+    }
+
+    function diamondsAvailable() {
+      refreshRewards();
+      let earned = 0;
+      for (const [id, accepted] of rewards) {
+        if (accepted) earned += rewardAmounts[id.split(":", 1)[0]];
+      }
+      return earned - worldState.spent;
+    }
+
+    function buyWorldItem(price, change) {
+      if (diamondsAvailable() < price) {
+        sayInShop("ダイヤが足りません。", "Il manque des diamants.", "You need " + price + " diamonds. You can earn more in word practice.");
+        return false;
+      }
+      const next = structuredClone(worldState);
+      change(next[townCode()]);
+      next.spent += price;
+      if (!saveWorld(next)) {
+        sayInShop("保存できませんでした。", "Impossible d’enregistrer.", "This browser couldn’t save the purchase. Your diamonds are still available.");
+        return false;
+      }
+      worldState = next;
+      diamondSpent = worldState.spent;
+      showRewards();
+      showCompanion();
+      return true;
+    }
+
+    function showCompanion(departedIcon = "") {
+      const town = worldState[townCode()];
+      const pet = town.pet;
+      const type = eggTypes.find(egg => egg.id === pet?.type);
+      let icon = "";
+      let message = "";
+      if (pet && type) {
+        icon = pet.quest ? type.monster + (pet.style ?? "") : "🥚" + type.icon;
+        if (pet.quest) {
+          const seconds = Math.max(0, Math.ceil(pet.quest.remaining / 1000));
+          const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+          const request = pet.quest.kind === "food"
+            ? (japanese ? "I’m hungry. Can we get sushi?" : "I’m hungry. Can we visit the café?")
+            : "Can we try a new style at the salon?";
+          message = request + " " + clock + " left";
+        } else {
+          message = type.name + " egg · " + pet.care.length + "/3 care tasks";
+        }
+      } else if (town.returned) {
+        icon = "🐾";
+        message = "Your monster left. You can choose a new egg at the egg shop.";
+      }
+      for (const id of ["practice-companion", "world-companion"]) {
+        const strip = document.getElementById(id);
+        const badge = strip.querySelector(".pet-icon");
+        const label = strip.querySelector(".pet-message");
+        if (departedIcon) {
+          badge.textContent = departedIcon;
+          strip.classList.add("pet-departing");
+          setTimeout(() => {
+            strip.classList.remove("pet-departing");
+            showCompanion();
+          }, 750);
+        } else if (!strip.classList.contains("pet-departing")) {
+          badge.textContent = icon;
+        }
+        if (label.textContent !== message) label.textContent = message;
+        strip.hidden = !message;
+      }
+    }
+
+    function tickQuests() {
+      refreshWorld();
+      const now = Date.now();
+      const elapsed = Math.max(0, now - lastTick);
+      lastTick = now;
+      let changed = false;
+      let departedIcon = "";
+      for (const code of ["ja", "fr"]) {
+        const town = worldState[code];
+        if (!town.pet?.quest) continue;
+        town.pet.quest.remaining -= elapsed;
+        if (town.pet.quest.remaining <= 0) {
+          if (code === townCode()) departedIcon = eggTypes.find(egg => egg.id === town.pet.type)?.monster ?? "";
+          town.pet = null;
+          town.returned = true;
+          if (code === townCode() && !panel.hidden) closeShop(false);
+        }
+        changed = true;
+      }
+      if (changed) saveWorld(worldState);
+      showCompanion(departedIcon);
+    }
+
+    function sayInShop(ja, fr, english) {
+      speechBubble.lang = townCode();
+      speechBubble.textContent = japanese ? ja : fr;
+      translation.textContent = english;
+      replyLater();
+    }
+
+    function addReply(ja, fr, english, action) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy shop-choice";
+      const native = document.createElement("span");
+      native.lang = townCode();
+      native.textContent = japanese ? ja : fr;
+      const translated = document.createElement("span");
+      translated.className = "shop-translation";
+      translated.textContent = english;
+      button.append(native, translated);
+      button.addEventListener("click", () => {
+        refreshWorld();
+        action();
+      });
+      replies.append(button);
+    }
+
+    function replyLater() {
+      replies.replaceChildren();
+      addReply("また来ます。", "Je reviendrai.", "I’ll come back later.", () => closeShop());
+    }
+
+    function shopThanks(english) {
+      sayInShop("ありがとうございます！", "Merci beaucoup !", english);
+    }
+
+    function openEggShop() {
+      if (worldState[townCode()].pet) {
+        sayInShop("もう卵かモンスターがいますね。", "Vous avez déjà un œuf ou un monstre.", "You already have an egg or monster in this world.");
+        return;
+      }
+      sayInShop("どの卵にしますか？ 七十ダイヤです。", "Quel œuf voulez-vous ? Chaque œuf coûte 70 diamants.", "Which egg would you like? Each egg costs 70 diamonds.");
+      for (const egg of eggTypes) {
+        addReply(egg.ja + "をください。", "Je voudrais l’" + egg.fr.toLowerCase() + ".", egg.icon + " " + egg.name + " egg · 70 diamonds", () => {
+          if (worldState[townCode()].pet) return openEggShop();
+          if (buyWorldItem(70, town => {
+            town.pet = { type: egg.id, care: [] };
+            town.returned = false;
+          })) sayInShop("卵をどうぞ！ お手入れのお店で三つのお手入れをしてください。", "Voici votre œuf ! Faites les trois soins au magasin de lavage.", "Here’s your egg! Visit the egg wash for its three care tasks.");
+        });
+      }
+    }
+
+    function openWashShop() {
+      const pet = worldState[townCode()].pet;
+      if (!pet || pet.quest) {
+        sayInShop("卵を持ってきてください。", "Apportez un œuf, s’il vous plaît.", "Bring an egg to have it cleaned.");
+        return;
+      }
+      sayInShop("すすぎますか、ブラシで洗いますか、それともこすって洗いますか？ 一回五ダイヤです。", "Un rinçage, un brossage ou un nettoyage ? Chaque soin coûte 5 diamants.", "Would you like a rinse, a brush, or a scrub? Each care task costs 5 diamonds.");
+      for (const [id, ja, fr, english] of careChoices) {
+        if (pet.care.includes(id)) continue;
+        addReply(ja, fr, english + " · 5 diamonds", () => {
+          const current = worldState[townCode()].pet;
+          if (!current || current.quest || current.care.includes(id)) return openWashShop();
+          tickQuests();
+          if (buyWorldItem(5, town => {
+            town.pet.care.push(id);
+            if (town.pet.care.length === 3) town.pet.quest = { kind: "food", remaining: questDuration };
+          })) {
+            const hatched = Boolean(worldState[townCode()].pet?.quest);
+            if (hatched) sayInShop("卵がかえりました！ まずは食べ物をあげましょう。", "L’œuf a éclos ! Commencez par lui donner à manger.", "Your monster hatched! Its first quest is to get food.");
+            else sayInShop("お手入れが終わりました。次のお手入れもどうぞ。", "C’est fait. Vous pouvez choisir un autre soin.", "Care task complete. You can choose another one when you’re ready.");
+          }
+        });
+      }
+    }
+
+    function offerPetTask(kind) {
+      tickQuests();
+      if (panel.hidden) return;
+      const pet = worldState[townCode()].pet;
+      if (pet?.quest?.kind !== kind) {
+        sayInShop("今日は何をお探しですか？", "Que cherchez-vous aujourd’hui ?", "Come back when your monster asks for " + (kind === "food" ? "food." : "a new style."));
+        return;
+      }
+      const isFood = kind === "food";
+      const price = isFood ? 10 : 15;
+      const choices = isFood ? [
+        ["おすしをください。", "Un croissant, s’il vous plaît.", japanese ? "Sushi, please." : "A croissant, please.", ""],
+        ["おにぎりをください。", "Une tartine, s’il vous plaît.", japanese ? "A rice ball, please." : "A tartine, please.", ""]
+      ] : [
+        ["リボンをつけてください。", "Un ruban, s’il vous plaît.", "A ribbon, please.", "🎀"],
+        ["星のかざりをつけてください。", "Une étoile, s’il vous plaît.", "A star clip, please.", "⭐"],
+        ["短く切ってください。", "Une coupe courte, s’il vous plaît.", "A short haircut, please.", "✂️"]
+      ];
+      sayInShop(
+        isFood ? "何を食べますか？ 十ダイヤです。" : "どんなスタイルにしますか？ 十五ダイヤです。",
+        isFood ? "Qu’est-ce que vous prenez ? Ça coûte 10 diamants." : "Quel style voulez-vous ? Ça coûte 15 diamants.",
+        isFood ? "What would you like to order? Food costs 10 diamonds." : "Which style would you like? Styling costs 15 diamonds."
+      );
+      for (const [ja, fr, english, style] of choices) {
+        addReply(ja, fr, english + " · " + price + " diamonds", () => {
+          tickQuests();
+          if (worldState[townCode()].pet?.quest?.kind !== kind) return;
+          if (buyWorldItem(price, town => {
+            if (style) town.pet.style = style;
+            town.pet.quest = { kind: isFood ? "style" : "food", remaining: questDuration };
+          })) sayInShop("できました！ 次のお願いはモンスターのカードにあります。", "C’est fait ! La prochaine demande est sur la carte de votre monstre.", "Quest complete! Your monster’s next request is on its card.");
+        });
+      }
+    }
+
+    function openHomeShop() {
+      if (worldState[townCode()].home) {
+        sayInShop("おかえりなさい！", "Bienvenue chez vous !", "Welcome to your monster’s home!");
+        return;
+      }
+      sayInShop("モンスターのおうちは三十ダイヤです。", "La maison coûte 30 diamants.", "A monster home costs 30 diamonds.");
+      if (!worldState[townCode()].pet?.quest) return;
+      addReply("この家をください。", "Je voudrais cette maison.", "Buy this home · 30 diamonds", () => {
+        if (worldState[townCode()].home || !worldState[townCode()].pet?.quest) return openHomeShop();
+        if (buyWorldItem(30, town => { town.home = true; })) {
+          sayInShop("ここがモンスターのおうちです。", "Votre monstre a maintenant sa maison.", "Your monster has a home here now.");
+        }
+      });
+    }
+
+    function stopSalonMusic() {
+      if (song) {
+        song.close().catch(() => {});
+        song = undefined;
+      }
+    }
+
+    function playSalonMusic() {
+      if (song || !window.AudioContext) return;
+      try {
+        song = new window.AudioContext();
+        const start = song.currentTime;
+        [261.63, 329.63, 392, 440, 392, 329.63, 293.66, 261.63].forEach((note, index) => {
+          const tone = song.createOscillator();
+          const volume = song.createGain();
+          const beat = start + index * .24;
+          tone.type = "triangle";
+          tone.frequency.value = note;
+          volume.gain.setValueAtTime(.035, beat);
+          volume.gain.exponentialRampToValueAtTime(.001, beat + .21);
+          tone.connect(volume).connect(song.destination);
+          tone.start(beat);
+          tone.stop(beat + .23);
+          if (index === 7) tone.addEventListener("ended", stopSalonMusic);
+        });
+      } catch {
+        stopSalonMusic();
+      }
+    }
+
+    function districtIndex() {
+      return japanese ? Math.min(2, Math.floor(player.x / 100)) : 0;
+    }
+
+    function setPlayer(x, y, redraw = true) {
+      player.x = Math.max(5, Math.min(japanese ? 295 : 95, x));
+      player.y = Math.max(5, Math.min(95, y));
+      const title = (japanese ? japanDistricts : parisDistricts)[districtIndex()][0];
+      if (title !== visitDistrict) {
+        visitDistrict = title;
+        document.getElementById("world-title").textContent = (japanese ? "Tokyo Monster Town" : "Paris Monster Quarter") + " · " + title;
+      }
+      if (redraw) drawStreet(performance.now());
+    }
+
+    function stopWalking() {
+      walkingKeys.clear();
+      screenStep = undefined;
+      walkSpeed = 0;
+      turnSpeed = 0;
+      lastMotionFrame = undefined;
+    }
+
+    function advanceWalk(time, seconds) {
+      const directions = new Set(Array.from(walkingKeys, key => walkingDirections[key]));
+      if (screenStep && time < screenStep.until) directions.add(screenStep.direction);
+      const left = directions.has("turnLeft") || directions.has("arcLeft");
+      const right = directions.has("turnRight") || directions.has("arcRight");
+      const arc = directions.has("arcLeft") || directions.has("arcRight");
+      const forward = directions.has("up") ? 1 : directions.has("down") ? -1 : arc ? .62 : 0;
+      const ease = 1 - Math.exp(-seconds * 16);
+      walkSpeed += (forward * (bike ? 22 : 12) - walkSpeed) * ease;
+      turnSpeed += ((Number(right) - Number(left)) * 1.8 - turnSpeed) * ease;
+      if (Math.abs(walkSpeed) < .015 && Math.abs(turnSpeed) < .003) return false;
+      player.angle += turnSpeed * seconds;
+      const distance = walkSpeed * seconds;
+      const x = player.x + Math.sin(player.angle) * distance;
+      const y = player.y - Math.cos(player.angle) * distance;
+      if (indoorRoom) {
+        walkInside(x,y);
+        return true;
+      }
+      if (Math.abs(distance) > .001) {
+        for (const place of streetPlaces) {
+          if (["beach","ride","tower","vendor","louvre","plaza"].includes(place.id)) continue;
+          const door = doorway(place);
+          if (Math.abs(y - door.y) < 1.7 && Math.abs(x - door.edge) < 1.5 && (x - player.x) * door.side < 0) {
+            approachDoor(place, time);
+            return true;
+          }
+        }
+      }
+      const blocked = (atX, atY) => (japanese && (atX > 277 || westernHomes.some(([x,y,w,d])=>
+        Math.abs(atX-x)<w+.22&&Math.abs(atY-y)<d+.22))) || streetPlaces.some(place => {
+        if (place.id==="plaza") return Math.abs(atX-place.x)<4.9 && Math.abs(atY-place.y)<2.8;
+        return !["beach","ride","tower"].includes(place.id) && Math.abs(atX-place.x)<place.halfWidth+.45
+          && Math.abs(atY-place.y)<place.halfDepth+.45;
+      });
+      const openX = blocked(x, player.y) ? player.x : x;
+      setPlayer(openX, blocked(openX, y) ? player.y : y, false);
+      return true;
+    }
+
+    function doorway(place) {
+      const side = place.order % 2 ? -1 : 1;
+      return { side, edge: place.x + side * place.halfWidth, y: place.y };
+    }
+
+    function approachDoor(place, time = performance.now()) {
+      if (enteringDoor || !panel.hidden) return;
+      stopWalking();
+      doorShade.style.transition = "";
+      const door = doorway(place);
+      const near = Math.hypot(player.x - door.edge, player.y - door.y) < 6;
+      if (!near) setPlayer(door.edge + door.side * 5, door.y + 1.1, false);
+      const angle = Math.atan2(-door.side, 0);
+      const turn = Math.atan2(Math.sin(angle - player.angle), Math.cos(angle - player.angle));
+      enteringDoor = { place, door, start: time, x: player.x, y: player.y,
+        angle: near ? player.angle : angle, turn: near ? turn : 0 };
+    }
+
+    function stepThroughDoor(time) {
+      const entry = enteringDoor;
+      const duration = reducedWorldMotion.matches ? 1 : 620;
+      const progress = Math.min(1, Math.max(0, (time - entry.start) / duration));
+      const soft = progress * progress * (3 - 2 * progress);
+      player.angle = entry.angle + entry.turn * soft;
+      setPlayer(entry.x + (entry.door.edge - entry.door.side * .9 - entry.x) * soft,
+        entry.y + (entry.door.y - entry.y) * soft, false);
+      doorShade.style.opacity = String(reducedWorldMotion.matches ? 0 : rangeBlend(progress,.22,1) * .9);
+      if (progress >= 1) {
+        enteringDoor = undefined;
+        openShop(entry.place.id, entry.place.button);
+        doorShade.style.transition = reducedWorldMotion.matches ? "" : "opacity 180ms ease-out";
+        doorShade.style.opacity = "0";
+        exitPosition = { x: entry.door.edge + entry.door.side * 3.2, y: entry.door.y,
+          angle: Math.atan2(entry.door.side, 0) };
+      }
+    }
+
+    function cameraPoint([x, y, height]) {
+      const dx = x - player.x;
+      const dy = y - player.y;
+      const sin = Math.sin(player.angle);
+      const cos = Math.cos(player.angle);
+      return { x: dx * cos + dy * sin, depth: dx * sin - dy * cos, height };
+    }
+
+    function project(point) {
+      const scale = 460 / point.depth;
+      const raised = indoorRoom && ((player.x >= 22 && indoorRoom.floor < indoorRoom.plan[2].length-1)
+        || (player.x <= 6 && indoorRoom.floor > 0));
+      const stepHeight = raised ? .07 * Math.max(0, 12-player.y) * (player.x >= 22 ? 1 : -1) : 0;
+      return { x: 450 + point.x * scale, y: 237 + (1.66 + stepHeight - point.height) * scale, scale };
+    }
+
+    function surface(points, color, outline) {
+      const view = points.map(cameraPoint);
+      const clipped = [];
+      for (let index = 0; index < view.length; index++) {
+        const a = view[index];
+        const b = view[(index + 1) % view.length];
+        if (a.depth >= 1) clipped.push(a);
+        if ((a.depth >= 1) !== (b.depth >= 1)) {
+          const step = (1 - a.depth) / (b.depth - a.depth);
+          clipped.push({ depth: 1, x: a.x + (b.x - a.x) * step, height: a.height + (b.height - a.height) * step });
+        }
+      }
+      if (clipped.length < 3) return;
+      street.beginPath();
+      for (const point of clipped) {
+        const screen = project(point);
+        street.lineTo(screen.x, screen.y);
+      }
+      street.closePath();
+      street.fillStyle = color;
+      street.fill();
+      if (outline) {
+        street.strokeStyle = outline;
+        street.lineWidth = 1.3;
+        street.stroke();
+      }
+    }
+
+    function banner(x, y, width, height, color) {
+      street.fillStyle = color;
+      street.fillRect(x, y, width, height);
+    }
+
+    function roundShape(x, y, rx, ry, color) {
+      street.beginPath();
+      street.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      street.fillStyle = color;
+      street.fill();
+    }
+
+    function inkLine(points, color, width) {
+      street.beginPath();
+      for (const [x,y] of points) street.lineTo(x,y);
+      street.strokeStyle = color;
+      street.lineWidth = width;
+      street.lineCap = "round";
+      street.lineJoin = "round";
+      street.stroke();
+    }
+
+    const windowFoods = {
+      food: ["sushi","sushi","sushi"], omurice: ["omelette","omelette","omelette"],
+      mochi: ["mochi","mochi","mochi"], market: ["fish","fish","fish"],
+      homemade: ["bun","bun","bun"], vendor: ["cake","cake","cake"], tea: ["tea","tea","mochi"]
+    };
+
+    function drawFood(kind, x, y, size, variation = 0) {
+      const colors = ["#e78c80","#a94d6f","#ecad55"];
+      roundShape(x,y,size*.86,size*.25,"#fff4dc");
+      if (kind === "mochi") {
+        roundShape(x,y-size*.38,size*.73,size*.47,variation % 2 ? "#d5dca5" : "#fff2e7");
+        roundShape(x-size*.2,y-size*.51,size*.29,size*.12,"#fffef1");
+        if (variation === 1) {
+          roundShape(x+size*.15,y-size*.32,size*.28,size*.2,"#c45267");
+          roundShape(x+size*.21,y-size*.38,size*.07,size*.04,"#ffdbb8");
+        }
+      } else if (kind === "sushi") {
+        roundShape(x,y-size*.19,size*.64,size*.29,"#fff6e3");
+        roundShape(x,y-size*.4,size*.7,size*.19,colors[variation % 3]);
+        for (const offset of [-.3,0,.3]) inkLine([[x+size*offset,y-size*.49],[x+size*(offset+.13),y-size*.34]],"#ffddbe",Math.max(1,size*.05));
+      } else if (kind === "omelette") {
+        roundShape(x,y-size*.16,size*.68,size*.31,"#d58e47");
+        roundShape(x,y-size*.26,size*.65,size*.29,"#ffd76f");
+        inkLine([[x-size*.35,y-size*.29],[x-size*.14,y-size*.38],[x+size*.04,y-size*.23],[x+size*.3,y-size*.33]],"#b84156",Math.max(1,size*.12));
+      } else if (kind === "fish" || kind === "cake") {
+        const color = kind === "fish" ? "#83b8bf" : "#cb8d58";
+        roundShape(x,y-size*.29,size*.64,size*.26,color);
+        roundShape(x+size*.65,y-size*.29,size*.18,size*.24,color);
+        roundShape(x-size*.42,y-size*.34,size*.06,size*.049,"#45334f");
+        inkLine([[x-size*.18,y-size*.45],[x-size*.06,y-size*.31],[x-size*.2,y-size*.18]],"#f8d8ac",Math.max(1,size*.06));
+      } else if (kind === "tea") {
+        roundShape(x,y-size*.25,size*.5,size*.29,"#4d686b");
+        roundShape(x,y-size*.47,size*.49,size*.11,"#a6bd72");
+      } else {
+        roundShape(x,y-size*.25,size*.66,size*.31,"#c98855");
+        roundShape(x-size*.16,y-size*.42,size*.36,size*.12,"#f4bf86");
+      }
+    }
+
+    function foodDisplay(place, x, y, height, maximum = 33) {
+      const selection = japanese ? windowFoods[place.id] : undefined;
+      const point = cameraPoint([x,y,height]);
+      if (!selection || point.depth < 2 || point.depth > 50) return;
+      const at = project(point);
+      const size = Math.min(maximum,at.scale * .32);
+      for (let i = 0; i < selection.length; i++) drawFood(selection[i],at.x + (i-1)*size*1.65,at.y,size,i);
+    }
+
+    function paintVendor(place) {
+      const {x,y} = place;
+      for (const side of [-1,1]) {
+        surface([[x+side*3,y,0],[x+side*3+.14,y,0],[x+side*3+.14,y,3.5],[x+side*3,y,3.5]],"#80515c");
+      }
+      for (let offset = -4; offset < 4; offset++) {
+        surface([[x+offset,y-1,3.7],[x+offset+1,y-1,3.7],[x+offset+1,y+2,2.9],[x+offset,y+2,2.9]],
+          offset % 2 ? "#f1cf88" : "#ac5266","#553b55");
+      }
+      paintWorldPerson(x,y,0,1.70+Math.round(x)%3*.055,5000+Math.round(x*10+y),"shopkeeper",Math.PI);
+      surface([[x-3,y+1.6,0],[x+3,y+1.6,0],[x+3,y+1.6,1.05],[x-3,y+1.6,1.05]],"#925d59");
+      foodDisplay(place,x,y+1.7,1.18);
+      signText("焼きたて たい焼き",[x,y+2,2.7],"#fff1b7",.74,7);
+      if (Math.hypot(player.x-x,player.y-y) < 19)
+        streetChat({ja:"焼きたてのたい焼きですよ！",en:"Fresh taiyaki!"},x,y+1);
+    }
+
+    function solidTube(faces, bottom, top, lower, upper, color, sides = 7, width = 1) {
+      const [dx,dy,dz] = top.map((point,i)=>point-bottom[i]);
+      const length = Math.hypot(dx,dy,dz) || 1;
+      const axis=[dx/length,dy/length,dz/length];
+      const reference=Math.abs(axis[2])>.88?[0,1,0]:[0,0,1];
+      const first=[axis[1]*reference[2]-axis[2]*reference[1],axis[2]*reference[0]-axis[0]*reference[2],axis[0]*reference[1]-axis[1]*reference[0]];
+      const size=Math.hypot(...first)||1;
+      const u=first.map(value=>value/size);
+      const v=[axis[1]*u[2]-axis[2]*u[1],axis[2]*u[0]-axis[0]*u[2],axis[0]*u[1]-axis[1]*u[0]];
+      function ring(at,r) {
+        return Array.from({length:sides},(_,i)=>{
+          const angle=i*2*Math.PI/sides;
+          return at.map((value,j)=>value+r*(u[j]*Math.cos(angle)+v[j]*Math.sin(angle)*width));
+        });
+      }
+      const a=ring(bottom,lower),b=ring(top,upper);
+      for(let i=0;i<sides;i++) {
+        const j=(i+1)%sides;
+        faces.push([[a[i],a[j],b[j],b[i]],color,.09+.13*(1+Math.cos(i*2*Math.PI/sides+.6))/2]);
+      }
+      faces.push([[...a].reverse(),color,.20],[b,color,-.11]);
+    }
+
+    function solidOval(faces,center,scale,color,sides=8,steps=4) {
+      const rings=[];
+      for(let row=0;row<=steps;row++) {
+        const pitch=-Math.PI/2+Math.PI*row/steps;
+        rings.push(Array.from({length:sides},(_,i)=>{
+          const angle=i*2*Math.PI/sides;
+          return [center[0]+scale[0]*Math.cos(pitch)*Math.cos(angle),
+            center[1]+scale[1]*Math.cos(pitch)*Math.sin(angle),center[2]+scale[2]*Math.sin(pitch)];
+        }));
+      }
+      for(let row=0;row<steps;row++) for(let i=0;i<sides;i++) {
+        const j=(i+1)%sides;
+        faces.push([[rings[row][i],rings[row][j],rings[row+1][j],rings[row+1][i]],color,
+          .075+.16*(1+Math.sin(i*2*Math.PI/sides))/2-row*.037]);
+      }
+    }
+
+    function drawSolids(faces, toCamera, toScreen = project, winding = 1) {
+      const visible=[];
+      for(const [points,color,shade] of faces) {
+        const relative=points.map(toCamera);
+        if(relative.some(point=>point.depth<.62)) continue;
+        const projected=relative.map(toScreen);
+        let area=0;
+        for(let i=0;i<projected.length;i++) {
+          const next=projected[(i+1)%projected.length];
+          area+=projected[i].x*next.y-projected[i].y*next.x;
+        }
+        if(area*winding<.08) continue;
+        visible.push({projected,color,shade,depth:relative.reduce((sum,p)=>sum+p.depth,0)/relative.length});
+      }
+      visible.sort((a,b)=>b.depth-a.depth);
+      for(const face of visible) {
+        street.beginPath();
+        for(const point of face.projected) street.lineTo(point.x,point.y);
+        street.closePath();
+        street.fillStyle=blendColor(face.color,face.shade>=0?"#2b2946":"#fff0cb",Math.abs(face.shade));
+        street.fill();
+      }
+    }
+
+    function personMesh(identity, look, cycle, strength, close, seated = false, dancing = false) {
+      const faces=[];
+      const id=identity ?? 0;
+      const colorSeeds=["#af5e85","#3e7295","#d88b57","#6a719e","#5a8c80","#a35c59","#9965ab","#9a8357",
+        "#657aa1","#cb827d","#697785","#497c91","#a46884","#7a986b","#b17252","#5689a7"];
+      const skin=["#f3c7a7","#e8b592","#d49979","#f6cab0","#c79172","#eab396","#f6d3b7"][id%7];
+      const hair=["#362b3f","#4d3541","#282b41","#654844","#49364e","#846052","#333749"][Math.floor(id/3)%7];
+      const torso=colorSeeds[id%colorSeeds.length];
+      const pants=["#385065","#595170","#455166","#896a64","#384757","#587581","#6d5964"][Math.floor(id/3)%7];
+      const shoulder=.094+(id%5)*.007;
+      const faceWidth=.053+(id%6)*.003;
+      const faceDepth=.047+(Math.floor(id/6)%4)*.004;
+      const sides=close?8:5;
+      const hip=seated?.29:.505;
+      const chest=seated?.55:.75;
+      const neck=seated?.65:.84;
+      const head=seated?.735:.925;
+      const outerwear=look==="fishing"||look==="shopkeeper"||look==="fashion";
+      const steps=close?4:3;
+      solidTube(faces,[0,0,hip],[0,0,chest],shoulder*.83,shoulder,torso,sides,.67);
+      solidTube(faces,[0,0,chest],[0,.006,neck],shoulder,.035,torso,sides,.7);
+      solidTube(faces,[0,.005,neck-.015],[0,.008,head-.065],.028,.029,skin,sides,.87);
+      const lower=look==="fishing"?"#4e6473":pants;
+      for(const side of [-1,1]) {
+        const swing=Math.sin(cycle+(side===1?Math.PI:0))*strength;
+        const lift=Math.max(0,Math.cos(cycle+(side===1?Math.PI:0))*strength);
+        const ankle=[side*.051,seated?.19:swing*.118,seated?.025:.042+lift*.070];
+        const knee=[side*.07,seated?.21:swing*.048+lift*.035,seated?.27:.253+lift*.039];
+        const joint=[side*.054,0,hip+.025];
+        solidTube(faces,ankle,knee,.029,.036,lower,sides);
+        solidTube(faces,knee,joint,.037,.046,lower,sides);
+        const shoe=look==="fishing"?"#30485c":id%3===0?"#f6e3c7":"#343651";
+        solidOval(faces,[ankle[0],ankle[1]+.031,Math.max(.022,ankle[2]-.019)],[.034,.065,.024],shoe,sides,2);
+        const start=[side*(shoulder+.003),0,chest+.007];
+        const elbow=[side*(shoulder+.026+(dancing?.066:0)),-swing*.059,chest-(dancing?.046:.128)];
+        const hand=[side*(shoulder+.030+(dancing?.13:0)),-swing*.107,chest-(dancing?.012+.037*Math.sin(cycle+side):.233)];
+        solidTube(faces,elbow,start,.027,.035,torso,sides);
+        solidTube(faces,hand,elbow,.017,.026,outerwear?torso:skin,sides);
+        solidOval(faces,hand,[.024,.022,.033],skin,sides,2);
+      }
+      solidOval(faces,[0,.009,head],[faceWidth,faceDepth,.070+(id%4)*.004],skin,sides+2,steps);
+      solidOval(faces,[0,-.020,head+.031],[faceWidth+.008,faceDepth*.82,.057],hair,sides+2,steps);
+      if(id%3===0) solidOval(faces,[-faceWidth*.72,-.027,head-.036],[.029,.032,.064],hair,sides,3);
+      else if(id%3===1) solidOval(faces,[faceWidth*.49,.028,head+.049],[.038,.035,.021],hair,sides,2);
+      else solidOval(faces,[0,-.060,head+.014],[.029,.029,.045],hair,sides,3);
+      if(look==="fishing"||id%11===0) {
+        solidOval(faces,[0,.018,head+.075],[faceWidth+.017,.067,.029],torso,sides,3);
+        solidOval(faces,[0,.058,head+.061],[faceWidth+.025,.048,.009],"#e3c07a",sides,2);
+      }
+      if(outerwear||dancing||id%3===0) {
+        const trim=dancing?"#f2cf87":look==="shopkeeper"?"#eaccad":id%2?"#e2c6a3":"#567386";
+        solidTube(faces,[0,0,hip+.063],[0,0,hip+.096],shoulder*.9,shoulder*.91,trim,sides,.70);
+      }
+      if(close) {
+        for(const side of [-1,1]) {
+          solidOval(faces,[side*faceWidth*.96,.007,head-.008],[.010,.013,.022],skin,5,2);
+          const eyeX=side*faceWidth*(.42+(id%3)*.06);
+          const eyeY=faceDepth*.91;
+          const eyeZ=head+(id%3-1)*.006+.009;
+          solidOval(faces,[eyeX,eyeY,eyeZ],[.012+(id%3)*.002,.008,.009+(id%2)*.003],"#fff2df",6,2);
+          solidOval(faces,[eyeX,eyeY+.006,eyeZ],[.006,.005,.010],id%4===0?"#665686":"#42344d",5,2);
+          solidOval(faces,[eyeX,eyeY-.003,eyeZ+.018],[.016,.007,.003],hair,5,2);
+          if(look==="fashion"||id%7===0) solidOval(faces,[eyeX,eyeY-.002,eyeZ-.020],[.013,.007,.006],"#da8792",5,2);
+        }
+        solidOval(faces,[.003,faceDepth+.006,head-.009],[.010,.014+(id%4)*.002,.012],skin,6,2);
+        solidOval(faces,[0,faceDepth*.90,head-.034],[.012+(id%4)*.002,.007,.003+(id%3)*.002],
+          look==="fashion"?"#b85175":"#a5616e",6,2);
+        if(id%9===0) {
+          for(const side of [-1,1]) {
+            solidTube(faces,[side*.010,.052,head+.012],[side*.044,.051,head+.012],.003,.003,"#425067",5);
+          }
+        }
+      }
+      return faces;
+    }
+
+    function paintWorldPerson(x,y,base,height,identity,look,heading=0,cycle=0,strength=0,dancing=false) {
+      const center=cameraPoint([x,y,base+height*.5]);
+      if(center.depth<1.25||center.depth>54||Math.abs(center.x)>center.depth*1.15) return;
+      const sin=Math.sin(heading),cos=Math.cos(heading);
+      drawSolids(personMesh(identity,look,cycle,strength,center.depth<15,look==="seated",dancing),([lateral,forward,z])=>
+        cameraPoint([x+(lateral*cos+forward*sin)*height,y+(lateral*sin-forward*cos)*height,base+z*height]),project,-1);
+    }
+
+    function paintPanelPerson(x,feet,height,index,stride=0,look="",identity=index,orientation=0) {
+      const sin=Math.sin(orientation),cos=Math.cos(orientation);
+      const seated=look==="seated";
+      drawSolids(personMesh(identity,look,stride>=0?Math.PI/2:3*Math.PI/2,
+        Math.min(1,Math.abs(stride)/Math.max(1,height*.04)),height>52,seated),([lateral,forward,z])=>({
+        x:lateral*cos+forward*sin,depth:2-forward*cos+lateral*sin,height:z
+      }),point=>({x:x+point.x*height,y:feet-point.height*height}));
+    }
+
+    function paintBuilding(place) {
+      const { x, y, height, district, sign, id, order } = place;
+      const left = x - place.halfWidth;
+      const right = x + place.halfWidth;
+      const north = y - place.halfDepth;
+      const south = y + place.halfDepth;
+      const city = japanese && district === 1;
+      const facadeColors = { hotel:"#3b5e7b", boutique:"#654b70", photo:"#874c79", station:"#38576b", market:"#799f9c",
+        home:"#bc956d", tea:"#9f806a", omurice:"#8b546d", style:"#655c86", transport:"#406b7a" };
+      const front = japanese ? (facadeColors[id] ?? (city ? ["#494679","#344c72","#675076"][order % 3] : ["#c89b7d","#d2b999","#8d9e9e"][order % 3])) : "#d9b694";
+      const side = city ? "#30375b" : "#9d7e78";
+      const edge = "#272b48";
+      const theater = id === "festival";
+      if (id === "plaza") {
+        paintFestivalStage(x,y);
+        return;
+      }
+      if (id === "vendor") {
+        paintVendor(place);
+        return;
+      }
+      if (id === "beach") {
+        surface([[x - 8, north, .04], [x + 8, north, .04], [x + 8, south, .04], [x - 8, south, .04]], "#ffe0b1");
+        return;
+      }
+      if (id === "tower") {
+        for (const [bottom, top, base, tip] of [[0, 8, 4, 2], [8, 18, 2, .68], [18, 24, .68, .12]]) {
+          const color = japanese ? "#db596f" : "#977161";
+          surface([[x-base,y,bottom],[x+base,y,bottom],[x+tip,y,top],[x-tip,y,top]], color, edge);
+          surface([[x,y-base,bottom],[x,y+base,bottom],[x,y+tip,top],[x,y-tip,top]], color, edge);
+        }
+        return;
+      }
+      if (id === "louvre") {
+        surface([[left,south,0],[right,south,0],[x,y,8]], "#77b8c9", edge);
+        surface([[right,south,0],[right,north,0],[x,y,8]], "#6796b8", edge);
+        return;
+      }
+      surface([[left,north,0],[left,south,0],[left,south,height],[left,north,height]], side, edge);
+      surface([[right,south,0],[right,north,0],[right,north,height],[right,south,height]], side, edge);
+      const face = player.y >= y ? south : north;
+      const awningY = face + (face === south ? 1.5 : -1.5);
+      surface([[left,face,0],[right,face,0],[right,face,height],[left,face,height]], front, edge);
+      const visibleSide = x < (district * 100 + 50) ? right : left;
+      const sideFace = player.x > x ? right : left;
+      for (let floor = 3; floor < height - 1; floor += 3) {
+        const lit = city ? ["#8aebff", "#ff87c0", "#ffe084"][(order + floor / 3) % 3] : "#ffe4a5";
+        for (let bay = -4; bay <= 4; bay += 4) {
+          surface([[x+bay-1,face,floor],[x+bay+1,face,floor],[x+bay+1,face,floor+1.1],[x+bay-1,face,floor+1.1]], lit);
+        }
+        surface([[sideFace,y-2,floor],[sideFace,y+2,floor],[sideFace,y+2,floor+1],[sideFace,y-2,floor+1]], lit);
+      }
+      surface([[visibleSide,y-1.5,0],[visibleSide,y+1.5,0],[visibleSide,y+1.5,2.5],[visibleSide,y-1.5,2.5]], id === "station" ? "#b2f4eb" : "#ffda91", edge);
+      if (japanese && ["food","omurice","tea","mochi","homemade"].includes(id)) {
+        for (const side of [-1,1]) {
+          surface([[visibleSide,y+side*.11,2.6],[visibleSide,y+side*1.53,2.6],[visibleSide,y+side*1.53,1.9],[visibleSide,y+side*.11,1.9]],
+            id === "mochi" ? "#8c576e" : "#52637b", "#fff0d67a");
+        }
+      }
+      for (const bay of [-4, 2]) {
+        surface([[x+bay-1.2,face,.65],[x+bay+1.4,face,.65],[x+bay+1.4,face,2.4],[x+bay-1.2,face,2.4]],
+          city ? "#e0a679" : "#c6d9c1", "#47364c");
+        for (const slat of [-.7,.15,.9]) {
+          surface([[x+bay+slat,face,.65],[x+bay+slat+.075,face,.65],[x+bay+slat+.075,face,2.4],[x+bay+slat,face,2.4]], "#66515d");
+        }
+      }
+      if (windowFoods[id] && japanese) {
+        const offset = player.x > x ? 1 : -1;
+        const windowX = x + place.halfWidth * offset;
+        for (const bay of [-2.6,2.6]) {
+          surface([[windowX,y+bay-1.14,.64],[windowX,y+bay+1.14,.64],[windowX,y+bay+1.14,2.29],[windowX,y+bay-1.14,2.29]],"#f3d3a8","#5c3950");
+          surface([[windowX,y+bay-1.08,.78],[windowX,y+bay+1.08,.78],[windowX,y+bay+1.08,.92],[windowX,y+bay-1.08,.92]],"#996447");
+          foodDisplay(place,windowX,y+bay,1.19,18);
+        }
+        foodDisplay(place,x-4,face,1.13,18);
+        foodDisplay(place,x+2,face,1.13,18);
+      }
+      if (["food","omurice","market","tea","homemade","boutique","style"].includes(id)) {
+        for (let stripe = -4; stripe < 4; stripe++) {
+          surface([[x+stripe,face,3.1],[x+stripe+1,face,3.1],[x+stripe+1,awningY,2.56],[x+stripe,awningY,2.56]],
+            stripe % 2 ? "#f5ce99" : city ? "#be526f" : "#5d7378", "#543d51");
+        }
+      }
+      if (city) {
+        const neon = ["#ff599d", "#55dfff", "#ffd572", "#ba96ff"][order % 4];
+        surface([[x-4,face,2.8],[x+4,face,2.8],[x+4,face,4.5],[x-4,face,4.5]], neon, "#fff1dc");
+        surface([[sideFace,y-3,3],[sideFace,y+3,3],[sideFace,y+3,4.7],[sideFace,y-3,4.7]], neon);
+        if (height > 11 && id !== "hotel") {
+          surface([[x+3.5,face,5.4],[x+5.7,face,5.4],[x+5.7,face,height-1],[x+3.5,face,height-1]], neon, "#ede0fd");
+          const letters = Array.from(sign);
+          for (let i = 0; i < letters.length; i++) {
+            signText(letters[i], [x + 4.6, face, height - 1.5 - i * Math.min(.96, (height-6.5)/letters.length)], "#231a42", .63, 2.05);
+          }
+        }
+        if (id === "hotel") {
+          for (const strip of [-4,-2,0,2,4]) {
+            surface([[x+strip,face,4.5],[x+strip+.19,face,4.5],[x+strip+.19,face,height-.4],[x+strip,face,height-.4]], "#92bad1");
+          }
+        } else if (id === "station") {
+          surface([[left,face,3],[right,face,3],[right,awningY,2.7],[left,awningY,2.7]], "#55b89f", edge);
+        } else if (id === "photo") {
+          surface([[left+.8,face,.2],[left+2,face,.2],[left+2,face,4.2],[left+.8,face,4.2]], "#ffc7e7");
+        }
+      } else {
+        const peak = height + (japanese ? 2.4 : 2);
+        surface([[left-1,south+1,height],[right+1,south+1,height],[right,y,peak],[left,y,peak]], japanese ? "#435675" : "#667489", edge);
+        surface([[left,y,peak],[right,y,peak],[right+1,north-1,height],[left-1,north-1,height]], "#596985", edge);
+        for (const seam of [-6,-4,-2,0,2,4,6]) {
+          surface([[x+seam,south+1,height+.02],[x+seam+.11,south+1,height+.02],
+            [x+seam+.11,y,peak+.02],[x+seam,y,peak+.02]], "#8c9da5");
+        }
+      }
+      signText(sign, [x, face, city ? 3.55 : 2.55], city ? "#101633" : "#fff4d2", .72, 8);
+      signText(sign, [visibleSide, y, city ? 3.72 : 2.85], city ? "#101633" : "#fff1cc", .69, 7);
+      if (id === "mochi") {
+        const point = cameraPoint([x,y,height+2.7]);
+        if (point.depth > 2) {
+          const at = project(point);
+          drawFood("mochi",at.x,at.y,Math.min(70,at.scale*1.9),1);
+        }
+      }
+      if (japanese) shopStreetDecor(place,visibleSide);
+      if (theater) {
+        for (const offset of [-3, 0, 3]) {
+          const point = cameraPoint([x + offset, face + .1, 5]);
+          if (point.depth < 2) continue;
+          const lamp = project(point);
+          roundShape(lamp.x, lamp.y, lamp.scale * .22, lamp.scale * .3, "#ff8c72");
+        }
+      }
+    }
+
+    function shopStreetDecor(place, edge) {
+      const {id,y}=place;
+      const side=place.order%2?-1:1;
+      const x=edge+side*1.35;
+      const doorNames={
+        food:"本日のおすすめ",omurice:"洋食ランチ",mochi:"いちご大福",wash:"受付",eggs:"たまご屋",
+        boutique:"新作",photo:"プリクラ",style:"予約受付",hotel:"ホテル入口",station:"きっぷ",
+        market:"朝どれ",transport:"レンタル",tea:"抹茶",homemade:"手作り",home:"玄関",
+        festival:"夏祭り",apartments:"入口"
+      };
+      const colors={food:"#b45257",omurice:"#ba7449",mochi:"#b66683",wash:"#559399",eggs:"#9278a9",
+        boutique:"#9257a4",photo:"#8a57ae",style:"#d68171",hotel:"#b39160",station:"#378c80",market:"#388999",
+        transport:"#5e7c9f",tea:"#638262",homemade:"#a87550",home:"#806455",festival:"#a64f56",apartments:"#7f91a6"};
+      if (!doorNames[id]) return;
+      const color=colors[id];
+      const board=place.order%3;
+      if (board===0 || id==="omurice" || id==="market") {
+        roomBlock(x,y+2.3,.51,.84,1.13,color,7);
+        signText(doorNames[id],[x,y+2.7,.82],"#fff2d7",.31,2.8);
+      } else if (board===1 || id==="photo") {
+        roomBlock(x,y+2.35,.73,.96,1.42,color);
+        roomBillboard(x,y+2.4,1.28,at=>{
+          const s=at.scale;
+          banner(at.x-s*.27,at.y-s*.40,s*.54,s*.55,"#fae8e1");
+          for(let i=0;i<3;i++) roundShape(at.x+(i-1)*s*.16,at.y-s*.29,s*.054,s*.083,["#f0849c","#87d0c3","#f4bb70"][i]);
+        });
+      } else {
+        roomBlock(x,y+2.8,.83,.83,.54,color,7);
+        roomBillboard(x,y+2.8,.83,at=>{
+          for(let i=0;i<5;i++) roundShape(at.x+(i-2)*at.scale*.12,at.y-(i%2)*at.scale*.23,at.scale*.16,at.scale*.19,
+            [color,"#83a472","#d8b098"][i%3]);
+        });
+      }
+      if (["food","mochi","tea","festival","homemade"].includes(id)) roomBillboard(x,y-1.85,2.72,at=>{
+        const s=at.scale;
+        roundShape(at.x,at.y,s*.24,s*.38,"#e7a776");
+        roundShape(at.x,at.y,s*.16,s*.28,"#ffe3aa");
+        inkLine([[at.x-s*.2,at.y],[at.x+s*.2,at.y]],color,Math.max(1,s*.045));
+      });
+    }
+
+    function paintFestivalStage(x,y) {
+      surface([[x-13,y-10,.06],[x+13,y-10,.06],[x+13,y+10,.06],[x-13,y+10,.06]],"#ad797d");
+      surface([[x-5,y-2.9,1.95],[x+5,y-2.9,1.95],[x+5,y+2.9,1.95],[x-5,y+2.9,1.95]],"#ebac83","#6c3c56");
+      for (const side of [-1,1]) {
+        for (const depth of [-1,1]) {
+          const px=x+side*4.65, py=y+depth*2.65;
+          surface([[px-.16,py,0],[px+.16,py,0],[px+.16,py,5.1],[px-.16,py,5.1]],"#843d52","#ed9b71");
+        }
+      }
+      for (let stripe=0;stripe<10;stripe++) {
+        const left=x-5+stripe;
+        surface([[left,y+2.92,.18],[left+1,y+2.92,.18],[left+1,y+2.92,1.75],[left,y+2.92,1.75]],stripe%2?"#f8e4c7":"#be5a66");
+      }
+      surface([[x-5.5,y-3.45,4.75],[x+5.5,y-3.45,4.75],[x+4.9,y,6.2],[x-4.9,y,6.2]],"#5e4c76","#efaa95");
+      surface([[x-4.9,y,6.2],[x+4.9,y,6.2],[x+5.5,y+3.45,4.75],[x-5.5,y+3.45,4.75]],"#795781","#ed8877");
+      for (let step=0;step<5;step++) roomBlock(x+3.5,y+5-step*.63,1.8,.65,.35+step*.29,"#a97469",7);
+      roomBillboard(x,y+.7,2.1,at=>{
+        const beat=reducedWorldMotion.matches?0:Math.sin(performance.now()/155);
+        paintWorldPerson(x,y+.7,2.1,1.63,499,"shopkeeper",Math.PI,performance.now()/155,.34,true);
+        const width=at.scale*.36;
+        const level=at.y-at.scale*(.98+beat*.21);
+        inkLine([[at.x-width,level],[at.x-width*1.4,level-at.scale*.29]],"#f8d4a2",Math.max(1,at.scale*.06));
+        inkLine([[at.x+width,level+beat*at.scale*.35],[at.x+width*1.4,level-at.scale*.23]],"#f8d4a2",Math.max(1,at.scale*.06));
+      });
+      roomBillboard(x,y+2.8,3.27,at=>{
+        const s=at.scale;
+        roundShape(at.x,at.y,s*.83,s*.62,"#7c564c");
+        roundShape(at.x,at.y-s*.2,s*.79,s*.37,"#fff0ce");
+        inkLine([[at.x-s*.69,at.y+s*.25],[at.x+s*.69,at.y+s*.25]],"#c98369",Math.max(1,s*.065));
+      });
+      signText("盆踊り",[x,y+3.5,4.34],"#fff0c9",.57,7);
+    }
+
+    function plazaLanterns(x,y) {
+      for (let ray=0;ray<8;ray++) {
+        const angle=ray*Math.PI/4;
+        const cord=[];
+        for (let i=0;i<5;i++) {
+          const radius=5+i*1.88;
+          cord.push(cameraPoint([x+Math.cos(angle)*radius,y+Math.sin(angle)*radius,4.6-i*.16]));
+        }
+        if (cord.some(p=>p.depth<1.7)) continue;
+        const projected=cord.map(project);
+        inkLine(projected.map(p=>[p.x,p.y]),"#5d435e",1.4);
+        projected.forEach((at,index)=>{
+          const width=Math.min(13,at.scale*.22);
+          roundShape(at.x,at.y,width*1.6,width*2,"#ffb66d30");
+          roundShape(at.x,at.y,width,width*1.18,index%2?"#ffe2a0":"#e98b84");
+          inkLine([[at.x-width*.83,at.y],[at.x+width*.83,at.y]],"#a65b69",1);
+        });
+      }
+    }
+
+    function festivalDancer(x,y,index,heading,beat) {
+      paintWorldPerson(x,y,0,[1.68,1.81,1.54,1.74,1.6,1.84][index],44+index,"fashion",heading,
+        reducedWorldMotion.matches?0:performance.now()*.006+index*.4,Math.abs(beat)*.85,true);
+    }
+
+    function signText(text, location, color, size, width) {
+      const point = cameraPoint(location);
+      if (point.depth <= 2 || point.depth >= 68) return;
+      const label = project(point);
+      street.fillStyle = color;
+      street.font = "bold " + Math.max(10, Math.min(36, label.scale * size)) + 'px "Yu Gothic", Meiryo, sans-serif';
+      street.textAlign = "center";
+      street.textBaseline = "middle";
+      street.fillText(text, label.x, label.y, Math.min(188, label.scale * width));
+      street.textBaseline = "alphabetic";
+    }
+
+    function drawStreetWires() {
+      for (let y = 17; y < 88; y += 18) {
+        const points = [[130,y,6],[140,y+1,5.15],[150,y+2,4.9],[160,y+1,5.15],[170,y,6]].map(cameraPoint);
+        if (points.some(point => point.depth < 2)) continue;
+        street.beginPath();
+        for (const point of points) {
+          const at = project(point);
+          street.lineTo(at.x, at.y);
+        }
+        street.strokeStyle = "#242c50";
+        street.lineWidth = 2;
+        street.stroke();
+        for (const point of points.slice(1, -1)) {
+          const at = project(point);
+          roundShape(at.x, at.y + at.scale * .13, Math.min(10, at.scale * .20), Math.min(15, at.scale * .30), "#ec6d91");
+          roundShape(at.x, at.y + at.scale * .13, Math.min(5, at.scale * .095), Math.min(9, at.scale * .16), "#fbc399");
+        }
+      }
+    }
+
+    function rangeBlend(value, low, high) {
+      const amount = Math.max(0, Math.min(1, (value - low) / (high - low)));
+      return amount * amount * (3 - 2 * amount);
+    }
+
+    function blendColor(first, last, amount) {
+      const channel = index => Math.round(parseInt(first.slice(index, index + 2), 16) * (1 - amount)
+        + parseInt(last.slice(index, index + 2), 16) * amount);
+      return "#" + [1, 3, 5].map(index => channel(index).toString(16).padStart(2,"0")).join("");
+    }
+
+    function backdrop(night, seaside) {
+      const sky = street.createLinearGradient(0, 0, 0, 290);
+      sky.addColorStop(0, blendColor(blendColor("#547dae","#151a43",night),"#448db9",seaside));
+      sky.addColorStop(1, blendColor(blendColor("#ffd4af","#89518a",night),"#b8e8dd",seaside));
+      street.fillStyle = sky;
+      street.fillRect(0, 0, 900, 520);
+      roundShape(674 + night * 36, 75, 32 - night * 9, 32 - night * 9, "#fff3c4");
+      const shade = ["#778f8c","#599fb1"];
+      roundShape(240, 252, 370, 57, blendColor(shade[0],shade[1],seaside));
+      roundShape(650, 270, 385, 82, blendColor("#9bb095","#88c7c5",seaside));
+      street.globalAlpha = 1 - night;
+      for (let i = 0; i < 8; i++) roundShape((i * 137 + 36) % 900, 138 - (i * 29) % 82, 30 + (i % 3) * 14, 9 + i % 3 * 3, "#ffe9d3a0");
+      if (night > 0) {
+        street.globalAlpha = night;
+        for (let i = 0; i < 42; i++) roundShape((i * 183 + 33) % 900, 12 + (i * 67) % 123, 1, 1, "#f5d3ec99");
+        for (let i = 0; i < 22; i++) {
+          const x = i * 46;
+          const height = 28 + (i * 71) % 125;
+          banner(x, 237 - height, 39, height, i % 2 ? "#2c315a" : "#3b365c");
+          for (let row = 0; row < height - 14; row += 12) {
+            for(let column=0;column<3;column++) if((i+row+column)%5!==0)
+              banner(x+5+column*10,243-height+row,5+column%2,3,["#75bdd8","#d18aaa","#f5c282"][(i+column)%3]);
+          }
+        }
+      }
+      street.globalAlpha = 1;
+      banner(0, 237, 900, 283, blendColor(blendColor("#8ba185","#37405e",night),"#ddc49c",seaside));
+    }
+
+    const westernHomes=[
+      [20,83,6.1,3.4,4.5,"#7b5361","#576b73"],
+      [80,82,4.8,4.6,6.1,"#889485","#495b75"],
+      [18,58,5,4.2,5.5,"#b29980","#786d80"],
+      [82,50,5.8,3.8,4.3,"#7e6865","#4e6272"],
+      [19,28,6.2,4.4,5.1,"#a68173","#656c79"],
+      [77,17,4.2,4.8,6.5,"#bf9b80","#566977"],
+      [17,6,5.9,3.1,4.8,"#8c7663","#5b6383"]
+    ];
+
+    function paintWestHouse(home,index) {
+      const [x,y,w,d,h,wall,roof]=home;
+      roomBlock(x,y,w*2,d*2,h,wall);
+      roomBlock(x,y,w*2+.08,d*2+.12,.42,"#a3a396");
+      const peak=h+1.05+index%3*.45;
+      surface([[x-w-1,y+d+.75,h],[x+w+1,y+d+.75,h],[x+w-.25,y,peak],[x-w+.2,y,peak]],roof,"#40394d");
+      surface([[x-w+.2,y,peak],[x+w-.25,y,peak],[x+w+1,y-d-.75,h],[x-w-1,y-d-.75,h]],blendColor(roof,"#b6a5a9",.16),"#40394d");
+      for(let ridge=0;ridge<8;ridge++){
+        const strip=x-w+ridge*w*.26;
+        surface([[strip,y+d+.57,h+.02],[strip+.08,y+d+.57,h+.02],[strip+.08,y,peak+.02],[strip,y,peak+.02]],"#b1b0aa");
+      }
+      const front=y+d+.02;
+      const width=1.3+index%3*.40;
+      for(const offset of [-2.3,1.6]){
+        surface([[x+offset-width,front,1],[x+offset+width,front,1],[x+offset+width,front,2.95],[x+offset-width,front,2.95]],"#ffd7a6","#694b52");
+        for(let slat=0;slat<8;slat++){
+          const at=x+offset-width+slat*width/4;
+          surface([[at,front,1],[at+.071,front,1],[at+.071,front,2.95],[at,front,2.95]],"#7b5c60");
+        }
+      }
+      const toward=x<50?1:-1,edge=x+toward*(w+1.4);
+      for(let fence=0;fence<5;fence++) roomBlock(edge,y-2+fence*.9,.09,.12,1.16,index%2?"#c9b08f":"#7c666a");
+      roomBlock(edge,y,.16,4.2,.62,index%2?"#c9b08f":"#8c726b");
+      roomBlock(edge+toward*1.1,y+2.3,.63,.58,.54,["#7e9b77","#b38a65","#857580"][index%3]);
+      if(index%2===0)paintWestLantern(edge,y-3,index);
+    }
+
+    function paintWestLantern(x,y,index) {
+      roomBlock(x,y,.13,.15,2.68,"#6a605b");
+      roomBillboard(x,y,2.66,at=>{
+        const size=at.scale*.23;
+        roundShape(at.x,at.y,size*1.9,size*2.2,"#ffbf7936");
+        roundShape(at.x,at.y,size,size*1.2,index%2?"#ffc49a":"#ffe1ae");
+      });
+    }
+
+    const fishBooths=[
+      {x:261,y:79,sign:"朝どれ鮮魚",color:"#4795ab",wares:["fish","fish","fish"],wide:3.2},
+      {x:269,y:63,sign:"アジ・サバ",color:"#547f9c",wares:["fish","fish"],wide:2.7},
+      {x:260,y:51,sign:"貝とえび",color:"#d98780",wares:["sushi","fish","sushi"],wide:3.4},
+      {x:269,y:37,sign:"干物 通り",color:"#b38462",wares:["fish","bun"],wide:2.8},
+      {x:260,y:23,sign:"港の市場",color:"#527c74",wares:["fish","fish","fish"],wide:3.8}
+    ];
+
+    function paintFishBooth(booth,index) {
+      const {x,y,sign,color,wares,wide}=booth;
+      const faces=[];
+      for(const side of [-1,1])for(const depth of [-1,1])solidBox(faces,side*wide,depth*1.63,0,.13,.16,3.18,"#6d626a");
+      for(let slat=0;slat<6;slat++)solidBox(faces,-wide+wide*(slat+.5)/3,0,3.11,wide/3,3.92,.09,slat%2?"#e8d7b7":color);
+      solidBox(faces,0,1.16,0,wide*1.7,.7,.89,color);
+      for(let i=0;i<wares.length;i++) {
+        const spot=(i-(wares.length-1)/2)*1.36;
+        solidBox(faces,spot,1.14,.9,.92,.67,.11,"#9fc7cf");
+        solidOval(faces,[spot,1.13,1.10],[.31,.19,.10],["#8ab9c2","#b6d0ca","#d5baa3"][i%3],7,3);
+      }
+      drawSolids(faces,([dx,dy,z])=>cameraPoint([x+dx,y+dy,z]));
+      paintWorldPerson(x,y-.06,0,1.63+index*.04,138+index,"fishing",Math.PI);
+      signText(sign,[x,y+1.95,2.75],"#fff3d5",.57,7);
+      for(let crate=0;crate<3;crate++)roomBlock(x+wide+.48,y-1+crate*.78,.89,.65,.49,crate%2?"#72a3b1":"#5c7f98");
+    }
+
+    function cityOverpass(time) {
+      const y=46;
+      for(const x of [134,166]) roomBlock(x,y,.87,1.8,6.3,"#667284");
+      surface([[131,y-2,5.9],[169,y-2,5.9],[169,y+2,5.9],[131,y+2,5.9]],"#58627b");
+      surface([[131,y+2,6.4],[169,y+2,6.4],[169,y+2,5.58],[131,y+2,5.58]],"#8c91a0","#4e4d69");
+      for(let x=132;x<169;x+=1.7) {
+        surface([[x,y+2.02,6.3],[x+.1,y+2.02,6.3],[x+.1,y+2.02,5.72],[x,y+2.02,5.72]],"#bbc1d0");
+      }
+      const position=reducedWorldMotion.matches?143:129+(time*.004)%41;
+      const faces=[];
+      for(let car=0;car<2;car++){
+        const x=position+car*7.1;
+        if(x>164)continue;
+        solidBox(faces,x,y,6.08,6.7,2.22,1.44,"#81bbb8");
+        for(let i=0;i<4;i++){
+          solidBox(faces,x-2.37+i*1.54,y+1.12,6.64,.98,.045,.55,i%2?"#e4c793":"#b6d5d7");
+          solidBox(faces,x-2.37+i*1.54,y-1.12,6.64,.98,.045,.55,"#b6d5d7");
+        }
+      }
+      drawSolids(faces,cameraPoint);
+      signText("中央駅",[150,y+2.02,6.04],"#ffebbb",.50,4);
+    }
+
+    function ground() {
+      const regions = japanese ? 3 : 1;
+      for (let region = 0; region < regions; region++) {
+        const center = region * 100 + 50;
+        const city = japanese && region === 1;
+        surface([[center-13,0,.02],[center+13,0,.02],[center+13,100,.02],[center-13,100,.02]], city ? "#474964" : "#a29786");
+        for (const offset of [-12, 11]) {
+          surface([[center+offset,0,.03],[center+offset+1,0,.03],[center+offset+1,100,.03],[center+offset,100,.03]], city ? "#b7a1bd" : "#ddc6aa");
+        }
+        for (let y = 8; y < 92; y += 11) {
+          surface([[center-.22,y,.04],[center+.22,y,.04],[center+.22,y+3,.04],[center-.22,y+3,.04]], city ? "#e3afcf" : "#e8d6ba");
+        }
+      }
+      if (japanese) {
+        for (let x = 0; x < 300; x += 8) {
+          const color = blendColor("#ae9896","#dac39f",rangeBlend(x,175,251));
+          surface([[x,81,.05],[x+8,81,.05],[x+8,91,.05],[x,91,.05]], color);
+        }
+        for (let stripe = 0; stripe < 8; stripe++) {
+          const x = 137 + stripe * 3.5;
+          surface([[x,79,.065],[x+1.8,79,.065],[x+1.8,84,.065],[x,84,.065]], "#eee0dc");
+        }
+        for (let i = 0; i < 46; i++) {
+          const x = 137 + (i * 41 % 27);
+          const y = 9 + (i * 29 % 83);
+          const glow = ["#c2619f58", "#589ddd66", "#e8ac7d5e"][i % 3];
+          surface([[x,y,.075],[x+.4,y,.075],[x+.5,y+2.2,.075],[x-.2,y+2.2,.075]], glow);
+        }
+        surface([[277,0,.03],[305,0,.03],[305,100,.03],[277,100,.03]], "#58a9be");
+        for (let line = 282; line < 305; line += 5) {
+          surface([[line,0,.04],[line+.35,0,.04],[line+.35,100,.04],[line,100,.04]], "#9ed5d9");
+        }
+      }
+    }
+
+    function paintHarbor(y, index) {
+      surface([[275,y,0],[275,y,1.35],[275,y+.17,1.35],[275,y+.17,0]], "#a68b77");
+      surface([[275,y,1.3],[275,y+5,1.3],[275,y+5,1.45],[275,y,1.45]], "#d4bf9b");
+      if (index % 3 !== 0) return;
+      const hull = index % 2 ? "#835b72" : "#3d6c82";
+      surface([[281,y-2,.05],[287,y-2,.05],[289,y+2,.05],[279,y+2,.05]], "#b3d7cf");
+      surface([[279,y+2,.05],[289,y+2,.05],[287,y+2,.8],[281,y+2,.8]], hull, "#435a73");
+      surface([[284,y,.81],[284.12,y,.81],[284.12,y,4],[284,y,4]], "#8f777f");
+      surface([[284,y,3.85],[284,y,1.18],[286.6,y,1.18]], "#f6dad0");
+    }
+
+    function renderTree(x, y, index) {
+      const point = cameraPoint([x,y,0]);
+      if (point.depth < 2) return;
+      const at = project(point);
+      const size = at.scale;
+      banner(at.x - size * .15, at.y - size * 3, size * .3, size * 3, "#6e535b");
+      for (let petal = 0; petal < 7; petal++) {
+        const angle = petal * 2.4;
+        roundShape(at.x + Math.cos(angle) * size * 1.04, at.y - size * (3.1 + Math.sin(angle) * .7),
+          size * .8, size * .62, japanese ? ["#ec84aa", "#fac3ca", "#f6a0b6"][(petal + index) % 3] : ["#709d88","#a6c58d"][petal % 2]);
+      }
+      if (japanese && size > 7) for (let bloom = 0; bloom < 18; bloom++) {
+        const angle = bloom * 2.39;
+        const spread = .28 + bloom % 4 * .36;
+        roundShape(at.x + Math.cos(angle) * size * spread, at.y - size * (3.05 + Math.sin(angle) * spread * .63),
+          size * .105, size * .072, ["#ffe7e2", "#db719d", "#ffcbd5"][bloom % 3]);
+      }
+    }
+
+    function paintRestaurant(id) {
+      const sitDown = id === "omurice" || id === "food";
+      const dishes = windowFoods[id];
+      banner(148,53,604,65,"#50374b");
+      street.fillStyle = "#fff4da";
+      street.textAlign = "center";
+      street.font = 'bold 24px "Yu Gothic", Meiryo, sans-serif';
+      const menu = {
+        food:"まぐろ　　サーモン　　たまご", omurice:"オムライス　　サラダ　　スープ",
+        mochi:"いちご大福　　豆大福　　よもぎ餅", market:"アジ　　サバ　　タイ", homemade:"どら焼き　　手作りおやつ"
+      };
+      street.fillText(menu[id],450,95,570);
+      banner(68,244,764,98,"#43384c");
+      banner(77,252,746,74,"#a4d1cfa8");
+      banner(77,302,746,4,"#d8e6d1");
+      for (let i=0;i<9;i++) drawFood(dishes[i%3],122+i*82,303,29,i%3);
+      for (const x of [245,450,655]) banner(x,252,4,74,"#eef8e599");
+      banner(68,331,764,17,"#e8bc86");
+      if (sitDown) {
+        for (const [index,x] of [163,466,734].entries()) {
+          const y = index === 1 ? 423 : 462;
+          const height = index === 1 ? 105 : 133;
+          paintPanelPerson(x-52,y-20,height,18+index*3,0,"seated");
+          paintPanelPerson(x+52,y-20,height,23+index*3,0,index === 2 ? "child" : "seated");
+          banner(x-55,y-31,110,8,"#b47567");
+          roundShape(x,y-34,60,13,"#e3a972");
+          drawFood(dishes[0],x-23,y-35,15,0);
+          drawFood(dishes[1],x+22,y-35,15,1);
+          if (id === "omurice" && index === 0) {
+            banner(x-3,y-61,6,22,"#fff1c9");
+            roundShape(x,y-64,4,6,"#fa9a64");
+            if (reducedWorldMotion.matches || Math.floor(performance.now()/6000)%2 === 0) {
+              street.beginPath();
+              street.roundRect(42,329,215,38,7);
+              street.fillStyle = "#fff0db";
+              street.fill();
+              street.fillStyle = "#47334b";
+              street.font = 'bold 14px "Yu Gothic", sans-serif';
+              street.textAlign = "center";
+              street.fillText("帰りは一緒に歩こうか。",149,345);
+              street.font = "12px sans-serif";
+              street.fillText("Shall we walk home together?",149,359);
+            }
+          }
+        }
+      }
+    }
+
+    function roomBlock(x,y,width,depth,height,color) {
+      const left=x-width/2, right=x+width/2, north=y-depth/2, south=y+depth/2;
+      const side=blendColor(color,"#282138",.33);
+      surface([[left,north,0],[left,south,0],[left,south,height],[left,north,height]],side);
+      surface([[right,north,0],[right,south,0],[right,south,height],[right,north,height]],side);
+      surface([[left,north,0],[right,north,0],[right,north,height],[left,north,height]],color);
+      surface([[left,south,0],[right,south,0],[right,south,height],[left,south,height]],color);
+      const top=[[left,north,height],[right,north,height],[right,south,height],[left,south,height]];
+      surface(top,blendColor(color,"#ffe8c8",.24),"#402d4655");
+    }
+
+    function roomBillboard(x,y,height,paint) {
+      const point=cameraPoint([x,y,height]);
+      if (point.depth < 1.5 || point.depth > 37) return;
+      const at=project(point);
+      if (at.x > -160 && at.x < 1060) paint(at);
+    }
+
+    function solidBox(faces,x,y,z,width,depth,height,color) {
+      const l=x-width/2,r=x+width/2,n=y-depth/2,s=y+depth/2,h=z+height;
+      const a=[l,n,z],b=[r,n,z],c=[r,s,z],d=[l,s,z],e=[l,n,h],f=[r,n,h],g=[r,s,h],i=[l,s,h];
+      faces.push([[a,b,f,e],color,.16],[[b,c,g,f],color,.23],[[c,d,i,g],color,.10],
+        [[d,a,e,i],color,.13],[[e,f,g,i],color,-.20],[[d,c,b,a],color,.20]);
+    }
+
+    function furnitureMesh(kind,color) {
+      const faces=[];
+      const trim=blendColor(color,"#fff1ce",.46),dark=blendColor(color,"#382641",.46);
+      const box=(x,y,z,w,d,h,paint=color)=>solidBox(faces,x,y,z,w,d,h,paint);
+      const bowl=(x,y,z,r,d,paint)=>solidOval(faces,[x,y,z],[r,r*.74,d],paint,9,3);
+      const legs=(width,depth,height)=>{
+        for(const sx of [-1,1])for(const sy of [-1,1])box(sx*width*.37,sy*depth*.36,0,.14,.15,height,dark);
+      };
+      if(kind==="plants") {
+        solidTube(faces,[0,0,0],[0,0,.55],.29,.41,"#b8755d",9);
+        solidTube(faces,[0,0,.52],[0,0,1.48],.035,.023,"#557653",6);
+        for(let i=0;i<7;i++) {
+          const angle=i*2.39;
+          solidOval(faces,[Math.cos(angle)*.31,Math.sin(angle)*.31,.79+(i%4)*.19],[.22,.16,.13],
+            i%2?"#8caf75":"#567e60",7,3);
+        }
+      } else if(["shelf","clothes","mirror","photo","art"].includes(kind)) {
+        const backdrop=kind==="mirror"?"#aad5d6":kind==="photo"?"#9e71b1":kind==="art"?"#7ca49c":dark;
+        for(const side of [-1,1])box(side*1.15,0,0,.14,.57,2.42,trim);
+        box(0,-.21,.33,2.22,.13,2.07,backdrop);
+        box(0,0,2.36,2.4,.62,.10,trim);
+        box(0,0,.31,2.34,.65,.12,dark);
+        if(kind==="clothes"){
+          solidTube(faces,[-1.1,.08,1.94],[1.1,.08,1.94],.039,.039,trim,7);
+          for(let i=0;i<5;i++)box(-.86+i*.43,.12,.99,.31,.24,.79,["#a878a1","#e5ba89","#81a99d","#808db5","#cf8790"][i]);
+        } else if(kind==="shelf"||kind==="photo"){
+          for(const z of [.78,1.37,1.93]){
+            box(0,0,z,2.28,.64,.085,trim);
+            for(let i=0;i<4;i++)box(-.82+i*.54,.11,z+.08,.33,.36,.27,["#d7aa83","#d58090","#9ab6a3","#8b91b0"][i]);
+          }
+        } else if(kind==="art"){
+          box(0,.13,.72,1.57,.20,1.16,"#f3d194");
+          box(0,.26,.81,1.38,.08,.98,"#9cacad");
+          bowl(.28,.33,1.48,.19,.14,"#f9de9f");
+        }
+      } else if(kind==="sofa"||kind==="chair"||kind==="bed"){
+        const width=kind==="chair"?1.02:2.65;
+        const depth=kind==="bed"?2.65:1.42;
+        legs(width,depth,.52);
+        box(0,0,.47,width,depth,.24,trim);
+        box(0,-depth*.43,.64,width,.22,kind==="bed"?.53:.74,color);
+        for(const side of [-1,1])box(side*width*.44,.03,.63,.16,depth*.87,.25,dark);
+        for(const side of [-1,1])box(side*width*.22,kind==="bed"?-.71:.18,.72,width*.38,kind==="bed"?.51:.64,.11,
+          side>0?"#ebc5a1":"#d6a6af");
+      } else if(kind==="bath"||kind==="drum"){
+        legs(1.75,1.15,.29);
+        solidTube(faces,[0,0,.26],[0,0,kind==="bath"?.72:1.08],.51,.77,kind==="bath"?"#689ca4":"#a76658",11,.76);
+        bowl(0,0,kind==="bath"?.72:1.085,.72,.042,kind==="bath"?"#c3e5e5":"#ffe2a7");
+        if(kind==="bath") for(let i=0;i<4;i++) bowl(i*.18-.25,.02,.83+i%2*.08,.12,.11,"#f7f6e5");
+      } else if(kind==="bike"){
+        for(const x of [-.73,.73]){
+          solidTube(faces,[x,-.049,.47],[x,.049,.47],.455,.455,"#3f435e",13);
+          solidTube(faces,[x,-.059,.47],[x,.059,.47],.34,.34,"#adc5b8",13);
+        }
+        for(const [a,b] of [[[-.73,0,.47],[0,0,1.02]],[[0,0,1.02],[.73,0,.47]],[[.73,0,.47],[-.73,0,.47]]])
+          solidTube(faces,a,b,.048,.048,"#de7d91",7);
+        box(-.16,0,1.04,.45,.29,.095,"#40324f");
+      } else {
+        const counter=kind==="counter"||kind==="fish";
+        const width=counter?3.7:2.24,depth=counter?1.41:1.32;
+        legs(width,depth,.86);
+        box(0,0,.83,width,depth,.13,trim);
+        if(counter) {
+          box(0,-depth*.40,.21,width*.93,.09,.62,color);
+          for(const side of [-1,1])box(side*width*.45,0,.91,.11,depth*.87,.47,dark);
+        }
+        if(kind==="eggs"){
+          for(let i=0;i<3;i++)solidOval(faces,[(i-1)*.53,0,1.21],[.23,.20,.28],
+            ["#f7d9df","#e8e4ad","#b2dec7"][i],9,4);
+        }else if(["sushi","omelette","mochi","fish","bun","tea","table"].includes(kind)){
+          for(let i=0;i<3;i++){
+            const x=(i-1)*.66;
+            bowl(x,0,.99,.286,.038,"#f9e8cb");
+            const fill={sushi:"#dd827d",omelette:"#f5c65e",mochi:"#f5d4df",fish:"#82b4c3",bun:"#ce9b70",
+              tea:"#769a62",table:"#a7b485"}[kind];
+            bowl(x,0,kind==="mochi"?1.13:1.08,kind==="fish"?.27:.205,kind==="mochi"?.15:.092,fill);
+            if(kind==="sushi")box(x,0,1.01,.24,.20,.069,"#fff3e2");
+            if(kind==="tea"||kind==="table")solidTube(faces,[x,0,.99],[x,0,1.12],.112,.14,dark,8);
+          }
+        }
+      }
+      return faces;
+    }
+
+    const builtFurniture = new Map();
+    function displayFurniture(kind,x,y,color) {
+      const center=cameraPoint([x,y,0]);
+      if(center.depth<1.12||center.depth>34||Math.abs(center.x)>center.depth*1.38+2) return;
+      const key=kind+color;
+      if(!builtFurniture.has(key))builtFurniture.set(key,furnitureMesh(kind,color));
+      drawSolids(builtFurniture.get(key),([dx,dy,z])=>cameraPoint([x+dx,y+dy,z]));
+    }
+
+    function furnishRoomShell(id,color) {
+      const wood=["food","omurice","hotel","home","homemade","mochi"].includes(id);
+      const woven=["home","tea"].includes(id);
+      const checker=["photo","style","boutique"].includes(id);
+      const wet=["market","wash","station","transport"].includes(id);
+      if (wood||woven||checker||wet) {
+        const base=blendColor(color,woven?"#e5deb6":wet?"#c5dade":"#efc69d",.68);
+        const unit=woven?3:wood?1.12:3.4;
+        for(let x=0;x<28;x+=unit) {
+          const far=Math.min(28,x+unit);
+          const count=Math.round(x/unit);
+          if(wood&&!woven) {
+            surface([[x,0,.014],[far,0,.014],[far,34,.014],[x,34,.014]],blendColor(base,"#bc826e",(count%4)*.075));
+            surface([[x,0,.017],[x+.04,0,.017],[x+.04,34,.017],[x,34,.017]],"#987b78");
+          } else {
+            for(let y=0;y<34;y+=3.4) {
+              const parity=(count+Math.round(y/3.4))%2;
+              const hue=checker ? blendColor(base,"#8668aa",parity?.34:.07) : woven ? blendColor(base,"#93a679",parity?.22:.08)
+                : blendColor(base,"#7e99ab",parity?.22:.08);
+              surface([[x+.028,y+.033,.018],[far-.028,y+.033,.018],[far-.028,Math.min(34,y+3.4)-.03,.018],
+                [x+.028,Math.min(34,y+3.4)-.03,.018]],hue);
+            }
+          }
+        }
+      }
+      const ornaments=[];
+      const sconce=wet?"#c3e6e4":checker?"#f8b8e1":woven?"#fff0ba":"#ffe0a7";
+      if(woven) {
+        for(let x=1;x<28;x+=.68)solidBox(ornaments,x,.16,1.02,.067,.125,3.22,"#a08070");
+        solidBox(ornaments,14,.21,2.6,27,.10,.09,"#987669");
+      }
+      for(const x of [3.7,10.3,18,24.4]){
+        if(checker) {
+          solidTube(ornaments,[x,.48,3.25],[x,.48,4.78],.035,.035,sconce,7);
+        } else {
+          solidTube(ornaments,[x,.45,3.87],[x,.45,4.48],.22,.21,sconce,9);
+          solidTube(ornaments,[x,.45,4.48],[x,.45,4.72],.058,.05,"#876b70",7);
+        }
+      }
+      return ornaments;
+    }
+
+    function drawIndoorRoom() {
+      const {plan,floor,id}=indoorRoom;
+      const [color]=plan;
+      banner(0,0,900,520,blendColor(color,"#ffead1",.49));
+      const floorColor=blendColor(color,"#dad5ac",.55);
+      surface([[0,0,0],[28,0,0],[28,34,0],[0,34,0]],floorColor);
+      const ornaments=furnishRoomShell(id,color);
+      const walls=[[[0,0,6],[28,0,6],[28,0,0],[0,0,0]],[[0,0,6],[0,34,6],[0,34,0],[0,0,0]],
+        [[28,34,6],[28,0,6],[28,0,0],[28,34,0]],[[0,34,6],[28,34,6],[28,34,0],[0,34,0]]];
+      walls.forEach((face,index)=>{
+        surface(face,blendColor(color,"#fce0c9",index===0?.37:.49),"#4e405a");
+      });
+      surface([[0,0,6],[28,0,6],[28,34,6],[0,34,6]],blendColor(color,"#fff2cd",.68));
+      for (const y of [7,16,24]) {
+        surface([[12.1,y,5.85],[15.9,y,5.85],[15.9,y+.52,5.85],[12.1,y+.52,5.85]],"#ffe8b2");
+      }
+      const touches = japanese ? shopTouches[id] : undefined;
+      const [, localName, accent] = touches ?? [];
+      for (const x of [5,14,23]) {
+        surface([[x-2,0,1.25],[x+2,0,1.25],[x+2,0,3.85],[x-2,0,3.85]],"#bdd1d1","#48364a");
+        for(const bar of [-1,0,1])
+          surface([[x+bar,0,1.25],[x+bar+.09,0,1.25],[x+bar+.09,0,3.85],[x+bar,0,3.85]],color);
+      }
+      if (touches) {
+        surface([[10,.045,4.73],[18,.045,4.73],[18,.045,3.99],[10,.045,3.99]],accent,"#f4d7ae");
+        signText(localName,[14,.07,4.33],"#fff6df",.48,8);
+        for (const side of [1.25,26.75]) {
+          const stripeY = floor%2 ? 24 : 18;
+          surface([[side,stripeY-4,.055],[side,stripeY+4,.055],[side+(side<14?2:-2),stripeY+4,.055],[side+(side<14?2:-2),stripeY-4,.055]],accent);
+        }
+      }
+      drawSolids(ornaments,cameraPoint);
+      surface([[11.8,34,0],[16.2,34,0],[16.2,34,3.2],[11.8,34,3.2]],"#f2d1a1","#55465b");
+      signText(japanese?"出口":"Sortie",[14,34,3.65],"#413249",.5,5);
+      const props=[];
+      const positions=roomFurnishings();
+      plan[3][floor].forEach((kind,index)=>{
+        const [x,y]=positions[index];
+        props.push({x,y,paint:()=>displayFurniture(kind,x,y,color)});
+      });
+      for (const [lane,exists] of [[3,floor>0],[25,floor<plan[2].length-1]]) {
+        if (!exists) continue;
+        for (let step=0;step<7;step++) {
+          const y=12-step*.86;
+          props.push({x:lane,y,paint:()=>roomBlock(lane,y,3.8,.9,.14+step*.116,"#ad826a",7)});
+        }
+        signText(lane===25?(japanese?"上り":"Étage ↑"):(japanese?"下り":"Étage ↓"),[lane,3,3.2],"#372b4b",.54,4);
+      }
+      for (const [index,guest] of indoorRoom.guests.entries()) {
+        const waving=guest.pace && !reducedWorldMotion.matches ? performance.now()/1200 : 0;
+        const x=guest.x+Math.sin(waving+index)*guest.pace;
+        const y=guest.y+Math.cos(waving/1.5+index)*guest.pace*.43;
+        const heading=Math.atan2(Math.cos(waving+index),Math.sin(waving/1.5+index)*.29);
+        props.push({x,y,paint:()=>paintWorldPerson(x,y,0,guest.height,guest.identity,guest.look,heading,waving*6,waving?guest.pace:0)});
+      }
+      if (queueCount && ["food","omurice","mochi"].includes(id)) for(let index=0;index<queueCount;index++) {
+        const x=16.8+index*.55;
+        const y=7+index*2.25;
+        props.push({x,y,paint:()=>paintWorldPerson(x,y,0,1.67+index*.085,50+index,"visitor")});
+      }
+      props.map(item=>[cameraPoint([item.x,item.y,0]).depth,item]).sort((a,b)=>b[0]-a[0])
+        .forEach(([depth,item])=>{if(depth>.9)item.paint()});
+    }
+
+    function roomFurnishings() {
+      const normal=[[6.8,19],[19.7,22],[8.1,9.4],[18.7,10.1]];
+      const positions=japanese ? shopTouches[indoorRoom.id]?.[3] ?? normal : normal;
+      return indoorRoom.floor % 2 ? positions.map(([x,y],index)=>[28-x,Math.min(27,y+(index%2?2:4))]) : positions;
+    }
+
+    function paintInterior() {
+      if (indoorRoom && !inside.startsWith("train") && !(inside==="festival" && festivalPlaying) && !(inside==="photo" && photoPose)) {
+        drawIndoorRoom();
+        return;
+      }
+      const train = inside.startsWith("train");
+      const tatami = japanese && ["home","tea"].includes(inside);
+      const photo = inside === "photo";
+      banner(0, 0, 900, 520, train ? "#dcecea" : photo ? "#c687c4" : "#e9c6a0");
+      surfaceRoomFloor(tatami ? "#aab47d" : train ? "#84969e" : "#916b80");
+      for (const x of [58, 326, 594]) {
+        banner(x, 70, 218, 148, "#3a465b");
+        banner(x + 8, 78, 202, 132, train ? "#74a6bd" : photo ? "#ffd1ef" : "#afd5cc");
+        banner(x + 104, 78, 6, 132, "#536175");
+        if (train) banner(x + 8, 172, 202, 5, "#d4f5ea");
+      }
+      if (train) {
+        banner(0, 29, 900, 15, "#54a88d");
+        for (let i = 0; i < 17; i++) {
+          const x = 30 + i * 53;
+          banner(x, 35, 3, 53, "#637584");
+          roundShape(x + 1, 90, 9, 11, "#647582");
+          roundShape(x + 1, 90, 5, 7, "#dcecea");
+          paintPanelPerson(x,403+i%3*35,126+i%6*12,i,0,"office",8+i);
+        }
+        return;
+      }
+      if (tatami) {
+        banner(109, 383, 205, 61, "#c6c08c");
+        banner(583, 383, 205, 61, "#c6c08c");
+        roundShape(230, 394, 43, 9, "#621b46");
+        roundShape(230, 388, 31, 8, "#9bb364");
+      } else if (inside === "festival") {
+        banner(97, 335, 710, 43, "#673e69");
+        for (let i = 0; i < 7; i++) roundShape(116 + i * 111, 61, 22, 28, "#f1766a");
+        if (festivalPlaying) for (let i = 0; i < 5; i++) {
+          const x = 210 + 120 * i;
+          const beat = reducedWorldMotion.matches ? 0 : Math.sin(performance.now() / 150 + i);
+          paintPanelPerson(x,335,126,i,beat*5);
+          banner(x - 25, 299, 50, 12, "#ba5a4a");
+          roundShape(x, 299, 25, 8, "#ffd29a");
+          banner(x - 2, 286 + beat * 8, 4, 14, "#ffe8b7");
+        }
+      } else if (photo) {
+        banner(224, 43, 449, 375, "#fff0e9");
+        banner(240, 58, 418, 323, "#a180c2");
+        for (let i = 0; i < 12; i++) roundShape(258 + i % 4 * 116, 87 + Math.floor(i / 4) * 93, 9, 9, "#e9a8d4");
+        if (photoPose) paintPanelPerson(452,365,242,2);
+      } else if (inside === "hotel") {
+        banner(15, 28, 170, 264, "#8c5e63");
+        banner(715, 28, 170, 264, "#8c5e63");
+        roundShape(450, 86, 101, 18, "#fff1b8");
+        for (const x of [122, 643]) {
+          banner(x, 343, 136, 60, "#597990");
+          roundShape(x + 68, 347, 76, 23, "#7596a1");
+        }
+        banner(335, 355, 230, 99, "#7c4759");
+      } else if (inside === "boutique") {
+        banner(90, 138, 720, 7, "#533f57");
+        for (let i = 0; i < 6; i++) {
+          const x = 143 + i * 124;
+          const color = ["#e478a0", "#6b9f9e", "#7b609c"][i % 3];
+          banner(x, 151, 56, 126, color);
+          roundShape(x + 29, 159, 39, 17, color);
+          banner(x + 6, 233, 44, 5, "#ffdaab");
+        }
+      } else if (inside === "style") {
+        for (const x of [136, 386, 636]) {
+          roundShape(x + 58, 145, 61, 91, "#7e5e84");
+          roundShape(x + 58, 145, 53, 83, "#d3edf0");
+          banner(x + 9, 249, 98, 23, "#866781");
+          banner(x + 22, 344, 72, 55, "#ce6e98");
+          banner(x + 54, 395, 10, 31, "#52445f");
+        }
+      } else if (japanese && ["food","omurice","market","mochi","homemade"].includes(inside)) {
+        paintRestaurant(inside);
+      } else {
+        const dining = ["food","omurice","market","homemade"].includes(inside);
+        banner(90, 321, 720, 89, "#734d53");
+        banner(90, 321, 720, 10, "#f2c889");
+        for (let i = 0; i < 6; i++) {
+          roundShape(151 + i * 111, 322, 27, 7, "#ffdeb0");
+          roundShape(151 + i * 111, 316, 16, 7, (dining ? ["#e77396","#769a76","#e8a358"] : ["#81b8dc","#a8d9b3","#b1a4dd"])[i % 3]);
+        }
+      }
+      if (japanese) {
+        const visitors = walkers.filter(walker => walker.group?.activity === inside && groupIsInside(walker.group, performance.now()));
+        visitors.forEach((walker,index)=>paintPanelPerson(170+index*155,436,134+index%2*11,walker.index,0,walker.look,walker.identity));
+      }
+      if (!photo || !photoPose) paintPanelPerson(tatami ? 680 : 450, tatami ? 415 : windowFoods[inside] ? 251 : 330, 217, inside.length % 5,
+        inside === "market" ? "fishing" : inside === "style" || inside === "boutique" ? "fashion"
+          : windowFoods[inside] ? "shopkeeper" : "office");
+      for (let position=queueCount-1;position>=0;position--) {
+        const x = 791-position*39;
+        const y = 378+position*40;
+        paintPanelPerson(x,y,128+position*12,32+position,0,position%2?"fashion":"office");
+      }
+    }
+
+    function surfaceRoomFloor(color) {
+      banner(0, 290, 900, 230, color);
+      for (let x = 0; x < 900; x += 105) banner(x, 290, 2, 230, "#51485455");
+      for (let y = 310; y < 520; y += 44) banner(0, y, 900, 2, "#51485455");
+    }
+
+    function placeButton(button, x, y, height, maxDepth) {
+      const point = cameraPoint([x,y,height]);
+      if (point.depth <= 2 || point.depth > maxDepth) {
+        button.hidden = true;
+        return;
+      }
+      const at = project(point);
+      button.hidden = at.x < 30 || at.x > 870 || at.y < 25 || at.y > 493;
+      if (!button.hidden) {
+        button.style.setProperty("--x", at.x / 9 + "%");
+        button.style.setProperty("--y", at.y / 5.2 + "%");
+      }
+    }
+
+    function streetChat(group, x, y) {
+      const point = cameraPoint([x,y,3.3]);
+      if (point.depth < 5 || point.depth > 33) return;
+      const at = project(point);
+      if (at.x < 130 || at.x > 770 || at.y < 65 || at.y > 440) return;
+      street.font = "bold 15px sans-serif";
+      const width = Math.min(238, Math.max(street.measureText(group.ja).width, street.measureText(group.en).width) + 18);
+      const left = at.x - width / 2;
+      street.fillStyle = "#fff8eaf0";
+      street.beginPath();
+      street.roundRect(left, at.y - 22, width, 37, 7);
+      street.fill();
+      street.fillStyle = "#352d4f";
+      street.textAlign = "center";
+      street.fillText(group.ja, at.x, at.y - 6, width - 12);
+      street.font = "12px sans-serif";
+      street.fillText(group.en, at.x, at.y + 8, width - 12);
+    }
+
+    function groupIsInside(group, time) {
+      return Boolean(group.activity && !reducedWorldMotion.matches && Math.floor(time / 7000 + group.phase) % 4 === 3);
+    }
+
+    function dismissNeighbor() {
+      if (invitedWalker) invitedWalker.approached = true;
+      invitedWalker = undefined;
+      neighborInvite.hidden = true;
+      nextInvite = performance.now() + 20000;
+    }
+
+    function considerNeighbor(walker, x, y, time) {
+      if (invitedWalker || !japanese || !walker.group || !walker.talkable || walker.approached
+        || time < nextInvite || mapDialog.open || !panel.hidden || Math.hypot(player.x - x, player.y - y) > 9) return;
+      const point = cameraPoint([x,y,0]);
+      if (point.depth < 2 || Math.abs(point.x / point.depth) > .8) return;
+      invitedWalker = walker;
+      neighborGreeting.textContent = "こんにちは！ 少しお話ししませんか？ · Hi! Want to chat for a moment?";
+      neighborInvite.hidden = false;
+    }
+
+    function pedestrianStep(walker,time) {
+      const phase=walker.group?.phase ?? walker.index;
+      const heading=(phase%4-.95)*.59;
+      const travel=3.4+(phase%3)*.55;
+      const half=5.2+phase%3*.45;
+      const pivot=.8;
+      const elapsed=reducedWorldMotion.matches?0:(time/1000+phase*1.93);
+      const tick=elapsed%(2*(half+pivot));
+      const going=tick<half+pivot;
+      const leg=going?tick:tick-half-pivot;
+      const trimmed=Math.min(1,leg/half);
+      const position=(going?trimmed:1-trimmed)*2-1;
+      const turn=rangeBlend(leg,half,half+pivot)*Math.PI;
+      return { x:walker.x+Math.sin(heading)*travel*position,y:walker.y-Math.cos(heading)*travel*position,
+        heading:heading+(going?0:Math.PI)+turn, cycle:leg*9.2+walker.index*.21,
+        strength:reducedWorldMotion.matches||leg>=half?0:rangeBlend(leg,0,.17)*(1-rangeBlend(leg,half-.24,half)) };
+    }
+
+    function drawStreet(time) {
+      if (!street || worldView.hidden) return;
+      if (inside) {
+        paintInterior();
+        for (const place of [...streetPlaces, ...walkers]) place.button.hidden = true;
+        return;
+      }
+      const night = japanese ? rangeBlend(player.x, 78, 128) * (1 - rangeBlend(player.x, 165, 240)) : 0;
+      const seaside = japanese ? rangeBlend(player.x, 176, 245) : 0;
+      backdrop(night, seaside);
+      ground();
+      const scenery = streetPlaces.map(place => ({ ...place, paint: () => paintBuilding(place) }));
+      for (let index = 0; index < (japanese ? 30 : 12); index++) {
+        const area = japanese ? Math.floor(index / 10) : 0;
+        const x = area * 100 + (index % 2 ? 62 : 38);
+        const y = 9 + (index % 10) * 8;
+        scenery.push({ x, y, paint: () => renderTree(x, y, index) });
+      }
+      if (japanese && player.x > 174) {
+        for (let index = 0; index < 18; index++) {
+          const y = 6 + index * 5;
+          scenery.push({ x: 280, y, paint: () => paintHarbor(y, index) });
+        }
+      }
+      if (japanese && player.x<91) {
+        westernHomes.forEach((home,index)=>scenery.push({x:home[0],y:home[1],paint:()=>paintWestHouse(home,index)}));
+        for(let index=0;index<6;index++){
+          const x=index%2?61:39,y=12+index*13;
+          scenery.push({x,y,paint:()=>paintWestLantern(x,y,index)});
+        }
+      }
+      if(japanese && player.x>198){
+        fishBooths.forEach((booth,index)=>scenery.push({x:booth.x,y:booth.y,paint:()=>paintFishBooth(booth,index)}));
+      }
+      if(japanese && player.x>94 && player.x<209)
+        scenery.push({x:150,y:46,paint:()=>cityOverpass(time)});
+      const plaza = japanese ? streetPlaces.find(place=>place.id==="plaza") : undefined;
+      if (plaza && Math.hypot(player.x-plaza.x,player.y-plaza.y)<74) {
+        const rhythm=reducedWorldMotion.matches?0:time/1000;
+        for(let index=0;index<6;index++){
+          const angle=2*Math.PI*index/6+rhythm*.27;
+          const x=plaza.x+Math.cos(angle)*8.7;
+          const y=plaza.y+Math.sin(angle)*6.7;
+          const beat=reducedWorldMotion.matches?0:Math.sin(rhythm*7+index*.44);
+          scenery.push({x,y,paint:()=>festivalDancer(x,y,index,Math.atan2(-Math.sin(angle),-Math.cos(angle)),beat)});
+        }
+        for(const [offsetX,offsetY] of [[-12,7],[12,7]]) {
+          const stall={id:"vendor",x:plaza.x+offsetX,y:plaza.y+offsetY};
+          scenery.push({x:stall.x,y:stall.y,paint:()=>paintVendor(stall)});
+        }
+      }
+      for (const walker of walkers) {
+        if (walker.group && groupIsInside(walker.group, time)) {
+          walker.button.hidden = true;
+          if (invitedWalker === walker) dismissNeighbor();
+          continue;
+        }
+        const phase = walker.group?.phase ?? walker.index;
+        const {x,y,heading,cycle,strength} = pedestrianStep(walker,time);
+        scenery.push({ x, y, paint() {
+          const height = walker.look === "child" ? 1.03 + walker.index%3*.11 : [1.56,1.76,1.9,1.68,1.81][walker.index%5];
+          paintWorldPerson(x,y,0,height,walker.identity,walker.look,heading,cycle,strength);
+        }});
+        placeButton(walker.button, x, y, 2.35, walker.talkable ? 23 : 0);
+        considerNeighbor(walker, x, y, time);
+        if (walker.group && walker.talkable && (reducedWorldMotion.matches || Math.floor(time / 3500 + phase) % 3 === 0)) {
+          scenery.push({ x, y: y + 1, paint: () => streetChat(walker.group, x, y) });
+        }
+      }
+      scenery.map(item => [cameraPoint([item.x,item.y,0]).depth, item])
+        .sort((a,b) => b[0] - a[0]).forEach(([depth,item]) => { if (depth > -9 && depth < 120) item.paint(); });
+      if (japanese && player.x > 86 && player.x < 216) drawStreetWires();
+      if (plaza && Math.hypot(player.x-plaza.x,player.y-plaza.y)<60) plazaLanterns(plaza.x,plaza.y);
+      for (const place of streetPlaces) {
+        const center = place.district * 100 + 50;
+        const doorX = place.x + (place.x < center ? 1 : -1) * (place.halfWidth + .2);
+        placeButton(place.button, doorX, place.y + 1, 2.7, 52);
+      }
+      if (bike) {
+        banner(360, 489, 180, 12, "#3e344b");
+        banner(443, 478, 14, 42, "#493b56");
+      }
+    }
+
+    function animateStreet(time) {
+      if (worldView.hidden) {
+        sceneryFrame = undefined;
+        return;
+      }
+      const seconds = Math.min(.05, Math.max(0, (time - (lastMotionFrame ?? time)) / 1000));
+      lastMotionFrame = time;
+      let moved = false;
+      if (enteringDoor) {
+        stepThroughDoor(time);
+        moved = true;
+      } else if (!mapDialog.open && (panel.hidden || (indoorRoom && !inside.startsWith("train")))) {
+        moved = advanceWalk(time, seconds);
+      }
+      if (moved || (!reducedWorldMotion.matches && time - lastSceneFrame >= 33)) {
+        lastSceneFrame = time;
+        drawStreet(time);
+      }
+      sceneryFrame = requestAnimationFrame(animateStreet);
+    }
+
+    function closeShop(focus = true) {
+      stopSalonMusic();
+      clearTimeout(queueTimer);
+      queueCount = 0;
+      if (enteringDoor) {
+        enteringDoor = undefined;
+        doorShade.style.opacity = "0";
+      }
+      if (exitPosition) {
+        player.angle = exitPosition.angle;
+        setPlayer(exitPosition.x,exitPosition.y,false);
+      } else if (indoorRoom) {
+        const outside = indoorRoom.outside;
+        player.angle = outside.angle;
+        setPlayer(outside.x,outside.y,false);
+      }
+      exitPosition = undefined;
+      indoorRoom = undefined;
+      roomControls.hidden = true;
+      inside = "";
+      festivalPlaying = false;
+      photoPose = false;
+      panel.hidden = true;
+      drawStreet(performance.now());
+      if (focus) (activeDoor && !activeDoor.hidden ? activeDoor : worldView).focus({ preventScroll: true });
+    }
+
+    function openTrain() {
+      inside = indoorRoom ? "station" : "train-platform";
+      sayInShop("ICカードを改札にタッチしてください。", "", "Tap your IC card at the ticket gate. This practice ride is free.");
+      addReply("カードをタッチします。", "", "Tap my IC card.", () => {
+        sayInShop("ホームの印に並んで、降りる人を先に通してください。", "", "Line up at the platform mark and let passengers off first.");
+        addReply("並んで待ちます。", "", "Queue and let passengers off.", () => {
+          inside = "train-carriage";
+          drawStreet(performance.now());
+          sayInShop("混み合っています。つり革につかまってください。どの駅で降りますか？", "", "It’s busy. Hold the strap. Which station are you getting off at?");
+          for (const [index, native, english] of [[0,"西口駅","West neighborhood"],[1,"中央駅","Neon city"],[2,"海辺駅","Seaside"]]) {
+            addReply(native + "で降ります。", "", "Get off at " + english + ".", () => {
+              indoorRoom = undefined;
+              exitPosition = undefined;
+              roomControls.hidden = true;
+              player.angle = 0;
+              setPlayer(index * 100 + 50, 84);
+              sayInShop("駅に着きました。出口へどうぞ。", "", "We’ve arrived. Follow the exit signs.");
+              addReply("出口へ行きます。", "", "Go through the exit.", () => closeShop(false));
+            });
+          }
+        });
+      });
+    }
+
+    const japanVisits = {
+      food: ["いらっしゃいませ。何を召し上がりますか？", "Welcome. What would you like to eat?", "サーモンのおすしをお願いします。", "Salmon sushi, please.", "サーモンのおすしです。どうぞ。", "Here’s your salmon sushi."],
+      omurice: ["いらっしゃいませ。何になさいますか？", "Welcome. What would you like?", "オムライスをお願いします。", "I’d like omurice, please.", "どうぞ。卵で包んだご飯です。", "Here’s your rice wrapped in omelette."],
+      hotel: ["いらっしゃいませ。チェックインですか？", "Welcome. Are you checking in?", "ロビーを見てもいいですか？", "May I look around the lobby?", "はい、どうぞ。", "Of course. Please come in."],
+      boutique: ["何かお探しですか？", "Are you looking for anything?", "この服を見せてください。", "May I see this outfit?", "どうぞ。こちらです。", "Certainly. Here it is."],
+      homemade: ["手作りのお菓子はいかがですか？", "Would you like to see our homemade sweets?", "何がおすすめですか？", "What do you recommend?", "手作りのどら焼きがおすすめです。", "I recommend our homemade dorayaki."],
+      apartments: ["こんにちは。この辺りは静かですね。", "Hello. It’s quiet around here, isn’t it?", "この建物に住んでいますか？", "Do you live in this building?", "はい、上の階に住んでいます。", "Yes, I live upstairs."],
+      market: ["今朝の魚はいかがですか？", "Would you like to see this morning’s fish?", "これは何の魚ですか？", "What kind of fish is this?", "これはアジです。", "This is horse mackerel."],
+      mochi: ["いちご大福と豆大福があります。", "We have strawberry daifuku and bean daifuku.", "いちご大福を一つお願いします。", "One strawberry daifuku, please.", "どうぞ。中にいちごが入っています。", "Here you go. There’s a strawberry inside."],
+      vendor: ["焼きたてのたい焼きはいかがですか？", "Fresh taiyaki! Would you like a fish-shaped cake?", "あんこ入りを一つお願いします。", "One with sweet red bean paste, please.", "はい、どうぞ。あついですよ。", "Here you are. It’s hot!"],
+      beach: ["海がきれいですね。", "The sea looks beautiful, doesn’t it?", "砂浜を散歩したいです。", "I’d like to walk along the beach.", "どうぞ。海沿いの道があります。", "Of course. There’s a path along the sea."]
+    };
+
+    function openJapanVisit(id) {
+      const [greeting, translated, choice, meaning, answer, response] = japanVisits[id];
+      sayInShop(greeting, "", translated);
+      addReply(choice, "", meaning, () => sayInShop(answer, "", response));
+    }
+
+    function roomPlan(id) {
+      if (!japanese && id==="food") return ["#91a484",7,["Café counter","Upstairs café"],
+        [["counter","table","table","plants"],["table","sofa","table","plants"]]];
+      if (!japanese && id==="tea") return ["#c28a65",7,["Bakery","Upstairs seating"],
+        [["bun","counter","shelf","table"],["table","table","sofa","plants"]]];
+      if (id==="ride") return shopLayouts.transport;
+      return shopLayouts[id];
+    }
+
+    function fillRoom() {
+      const {id,floor,plan} = indoorRoom;
+      const name=plan[2][floor];
+      floorLabel.textContent="Floor "+(floor+1)+" · "+name;
+      roomUp.disabled=floor>=plan[2].length-1;
+      roomDown.disabled=floor===0;
+      const code=Array.from(id).reduce((sum,letter)=>sum+letter.charCodeAt(0),0)+floor*11;
+      const guestGroup=200+code*7;
+      const staff=guestGroup;
+      const visitors=[
+        [14,6.5,staff,1.76,"shopkeeper",0],
+        [9.9,15,guestGroup+1,1.59,"office",.45],
+        [16,11,guestGroup+2,1.86,"fashion",.4],
+        [15.6,19.4,guestGroup+3,1.75,"family",.7],
+        [7.7,24,guestGroup+4,1.68,"visitor",.44]
+      ];
+      if (["food","omurice","tea"].includes(id)) {
+        visitors.push([5.8,18,guestGroup+5,1.76,"seated",0]);
+      }
+      indoorRoom.guests=visitors.map(([x,y,identity,height,look,pace])=>({x,y,identity,height,look,pace}));
+    }
+
+    function enterRoom(id) {
+      const plan=roomPlan(id);
+      if (!plan) return;
+      indoorRoom={id,plan,floor:0,outside:{...player},guests:[]};
+      player.x=14;
+      player.y=27;
+      player.angle=0;
+      roomControls.hidden=false;
+      fillRoom();
+    }
+
+    function changeFloor(delta, byStairs = false) {
+      if (!indoorRoom) return;
+      const next=indoorRoom.floor+delta;
+      if (next<0 || next>=indoorRoom.plan[2].length) return;
+      stopWalking();
+      photoPose=false;
+      festivalPlaying=false;
+      indoorRoom.floor=next;
+      player.x=byStairs?(delta>0?3:25):14;
+      player.y=byStairs?15:22;
+      player.angle=byStairs?Math.PI:0;
+      fillRoom();
+      drawStreet(performance.now());
+    }
+
+    function walkInside(x,y) {
+      if (y>32.7 && Math.abs(x-14)<2.1) {
+        stopWalking();
+        closeShop();
+        return;
+      }
+      if (y<6.4 && player.y>=6.4) {
+        if (x>=22.6 && indoorRoom.floor<indoorRoom.plan[2].length-1) { changeFloor(1,true); return; }
+        if (x<=5.4 && indoorRoom.floor>0) { changeFloor(-1,true); return; }
+      }
+      const blocked=(atX,atY)=>roomFurnishings()
+        .some(([px,py])=>Math.abs(px-atX)<1.19 && Math.abs(py-atY)<.68);
+      if(!blocked(x,player.y))player.x=Math.max(.85,Math.min(27.15,x));
+      if(!blocked(player.x,y))player.y=Math.max(.85,Math.min(33.1,y));
+    }
+
+    function openShop(id, door) {
+      stopWalking();
+      closeShop(false);
+      if (invitedWalker) dismissNeighbor();
+      activeDoor = door;
+      panel.hidden = false;
+      inside = ["neighbor","beach","tower","vendor","plaza"].includes(id) ? "" : id;
+      if (inside) enterRoom(id);
+      const busyDining = japanese && ["food","omurice","mochi"].includes(id) && diningVisits++ % 3 !== 2;
+      if (busyDining) {
+        joinShopQueue(id);
+      } else {
+        showShopConversation(id);
+      }
+      drawStreet(performance.now());
+      if (!panel.hidden) replies.firstElementChild?.focus();
+    }
+
+    function joinShopQueue(id) {
+      queueCount = id === "mochi" ? 2 : 3;
+      sayInShop("いらっしゃいませ。列の最後にお並びください。", "", queueCount + " customers ahead. Please join the end of the line.");
+      addReply("ここで待ちます。", "", "Wait in line", () => {
+        function serveNext() {
+          queueCount--;
+          if (queueCount <= 0) {
+            showShopConversation(id);
+            replies.firstElementChild?.focus();
+          } else {
+            sayInShop("順番にご案内します。", "", queueCount + " customers ahead. The line is moving.");
+            queueTimer = setTimeout(serveNext, 1800);
+          }
+          drawStreet(performance.now());
+        }
+        sayInShop("少々お待ちください。", "", "The shopkeeper is serving the customers ahead of you.");
+        queueTimer = setTimeout(serveNext, 1800);
+      });
+    }
+
+    function showShopConversation(id) {
+      if (id === "eggs") openEggShop();
+      else if (id === "wash") openWashShop();
+      else if (id === "food" || id === "style") {
+        if (id === "food" && japanese && worldState[townCode()].pet?.quest?.kind !== "food") openJapanVisit(id);
+        else offerPetTask(id);
+        if (id === "style" && !japanese && !panel.hidden) {
+          addReply("", "Jouer de la musique.", "Play salon music.", playSalonMusic);
+        }
+      } else if (id === "home") openHomeShop();
+      else if (id === "station") openTrain();
+      else if (id === "plaza") {
+        sayInShop("盆踊りへようこそ。やぐらの周りで踊りましょう。", "", "Welcome to the Bon dance. We dance around the raised stage.");
+        addReply("どんなお祭りですか？","","What kind of festival is this?",()=>{
+          sayInShop("お盆には先祖をしのびます。太鼓に合わせてみんなで踊ります。","","During Obon, people remember their ancestors. Here everyone dances to the beat of the taiko drums.");
+        });
+        addReply("近くで見てもいいですか？","","Can I watch closer to the dance circle?",()=>{
+          const square=streetPlaces.find(place=>place.id==="plaza");
+          closeShop(false);
+          player.angle=0;
+          setPlayer(square.x,square.y+11);
+          worldView.focus();
+        });
+      }
+      else if (Object.hasOwn(japanVisits, id)) openJapanVisit(id);
+      else if (id === "ride" || id === "transport") {
+        sayInShop("車や自転車をレンタルできます。自転車に乗りますか？", "Vous voulez faire un tour à vélo ?", japanese ? "We rent cars and bikes. Would you like to try a bicycle?" : "Would you like to ride a bicycle?");
+        addReply(bike ? "自転車を返します。" : "自転車を借ります。", bike ? "Je descends." : "Je prends le vélo.", bike ? "Return the bicycle." : "Ride the bicycle.", () => {
+          bike = !bike;
+          setPlayer(player.x, player.y);
+          closeShop();
+        });
+      } else if (id === "festival") {
+        sayInShop("お祭りへようこそ。太鼓の演奏を見ますか？", "", "Welcome to the festival. Would you like to watch the taiko show?");
+        addReply("はい、太鼓を見たいです。", "", "Yes, I’d like to watch the taiko show.", () => {
+          festivalPlaying = true;
+          drawStreet(performance.now());
+          sayInShop("もうすぐ始まります！", "", "The show is about to start!");
+        });
+      } else if (id === "photo") {
+        sayInShop("プリクラへようこそ。写真を撮りますか？", "", "Welcome to the photo booth. Would you like to pose for a cartoon photo?");
+        addReply("はい、撮りたいです。", "", "Yes, take my cartoon photo.", () => {
+          photoPose = true;
+          drawStreet(performance.now());
+          sayInShop("はい、チーズ！", "", "Say cheese!");
+        });
+      } else if (id === "tea") {
+        sayInShop("ようこそ。畳の部屋で抹茶を点ててみますか？", "Bonjour ! Vous aimez le pain frais ?", japanese ? "Welcome. Would you like to try whisking matcha in the tatami room?" : "Hello! Do you like fresh bread?");
+        addReply("はい、抹茶を点てたいです。", "Oui, j’aime le pain frais.", japanese ? "Yes, I’d like to whisk matcha." : "Yes, I like fresh bread.", () => {
+          sayInShop("茶せんで抹茶を混ぜましょう。どうぞ。", "Merci ! Bonne visite !", japanese ? "Whisk the matcha with the bamboo whisk. Here you go." : "Thank you! Enjoy your visit!");
+        });
+      } else {
+        const greeting = id === "tower" ? (japanese ? "Welcome to Tokyo Tower." : "Welcome to the Eiffel Tower.")
+          : id === "louvre" ? "Welcome to the Louvre." : "Hello! Enjoy your walk.";
+        sayInShop(id === "tower" ? "東京タワーへようこそ。" : "こんにちは！散歩を楽しんでください。",
+          id === "tower" ? "Bienvenue à la tour Eiffel." : id === "louvre" ? "Bienvenue au Louvre." : "Bonjour ! Bonne promenade !", greeting);
+        addReply("こんにちは。ありがとう！", "Bonjour, merci !", "Hello, thank you!", () => shopThanks("Have a lovely visit!"));
+      }
+      if (id === "neighbor") {
+        addReply("今は遠慮します。", "Pas maintenant.", "Ignore person", () => {
+          dismissNeighbor();
+          closeShop();
+        });
+      }
+    }
+
+    function showWorld() {
+      stopWalking();
+      closeShop(false);
+      activeDoor = undefined;
+      dismissNeighbor();
+      nextInvite = performance.now() + 4000;
+      bike = false;
+      visitDistrict = "";
+      player.angle = 0;
+      worldBoard.querySelectorAll(".world-place").forEach(door => door.remove());
+      streetPlaces = [];
+      walkers = [];
+      const usedPortraits = new Set();
+      const regularPortraits = [...Array.from({length:20},(_,i)=>i+8).filter(id=>id!==16),32,33,34,35,36,37];
+      function nextPortrait(look) {
+        const roster = {
+          fishing:[38,39,40,41,42,43,16], child:[28,29,30,31], visitor:[50,51,52,53,54,55],
+          fashion:[9,17,18,22,24,27]
+        };
+        const identity = (roster[look] ?? regularPortraits).find(id=>!usedPortraits.has(id))
+          ?? [...regularPortraits,50,51,52,53,54,55,28,29,30,31].find(id=>!usedPortraits.has(id));
+        usedPortraits.add(identity);
+        return identity;
+      }
+      const districts = japanese ? japanDistricts : parisDistricts;
+      function makeDoor(id, name) {
+        const door = document.createElement("button");
+        door.type = "button";
+        door.className = "world-place";
+        door.textContent = name;
+        worldBoard.append(door);
+        return door;
+      }
+      districts.forEach(([, locations], district) => {
+        locations.forEach(([id, sign, name], order) => {
+          const x = district * 100 + (id === "plaza" ? 50 : id === "vendor" ? 58 : order % 2 ? 72 : 28);
+          const y = id === "plaza" ? 16 : id === "vendor" ? 67 : 74 - Math.floor(order / 2) * 12 - (order % 2 ? 3 : 0);
+          const cityHeight = { hotel: 24, station: 8, food: 9, photo: 12, eggs: 10, boutique: 19, omurice: 13, style: 17 };
+          const height = japanese && district === 1 ? cityHeight[id] ?? 8 + order % 5 * 3
+            : id === "apartments" || (!japanese && id === "home") ? 10 : 5.5 + order % 3;
+          const halfWidth = { hotel: 8, station: 8, boutique: 5.3, photo: 4.6, market: 7.7, transport: 7.4, vendor: 3.5 }[id] ?? 6.3;
+          const halfDepth = { hotel: 4.6, station: 4.8, photo: 3.1, home: 4.6, market: 4.4, vendor: 2 }[id] ?? 4;
+          const button = makeDoor(id, name);
+          const place = { id, order, x, y, sign, name, district, height, halfWidth, halfDepth, button };
+          streetPlaces.push(place);
+          button.addEventListener("click", () => {
+            if (["beach","tower","vendor","louvre","ride","plaza"].includes(id)) openShop(id,button);
+            else approachDoor(place);
+          });
+        });
+        if (japanese) {
+          streetGroups[district].forEach((group, phase) => {
+            const activity = { ...group, phase };
+            group.looks.forEach((look, index) => {
+              const x = district * 100 + group.x + (index - 1) * 1.95;
+              const y = group.y + (index % 2 ? 1.2 : -1.2);
+              const talkable = index === 0;
+              const button = makeDoor("neighbor","Talk");
+              button.addEventListener("click", () => openShop("neighbor",button));
+              walkers.push({ x, y, index: walkers.length, look, identity: nextPortrait(look), group: activity, talkable, button });
+            });
+          });
+        } else {
+          for (let index = 0; index < 8; index++) {
+            const x = 39 + (index * 7) % 22;
+            const y = 13 + (index * 13) % 67;
+            const button = makeDoor("neighbor","Talk");
+            button.addEventListener("click", () => openShop("neighbor",button));
+            walkers.push({ x, y, index, identity: nextPortrait("visitor"), talkable: index % 2 === 0, button });
+          }
+        }
+      });
+      setPlayer(japanese ? 150 : 50, 84);
+      showCompanion();
+      if (!sceneryFrame) sceneryFrame = requestAnimationFrame(animateStreet);
+    }
+
+    enterWorld.addEventListener("click", () => {
+      if (sayButton.disabled && word) return;
+      practiceView.hidden = true;
+      worldView.hidden = false;
+      appFrame.classList.add("in-world");
+      showWorld();
+      worldView.focus();
+    });
+    leaveWorld.addEventListener("click", () => {
+      stopWalking();
+      closeShop(false);
+      dismissNeighbor();
+      worldView.hidden = true;
+      practiceView.hidden = false;
+      appFrame.classList.remove("in-world");
+      showCompanion();
+      enterWorld.focus();
+    });
+    modeButton.addEventListener("click", () => {
+      if (worldView.hidden) showCompanion();
+      else showWorld();
+    });
+    document.getElementById("shop-close").addEventListener("click", () => closeShop());
+    roomUp.addEventListener("click", () => changeFloor(1));
+    roomDown.addEventListener("click", () => changeFloor(-1));
+    document.getElementById("room-talk").addEventListener("click", () => {
+      if (!indoorRoom || queueCount) return;
+      showShopConversation(indoorRoom.id);
+      replies.firstElementChild?.focus();
+    });
+    document.getElementById("show-world-map").addEventListener("click", () => {
+      stopWalking();
+      const districts = japanese ? japanDistricts : parisDistricts;
+      document.getElementById("world-map-title").textContent = japanese ? "Japan world map" : "Paris world map";
+      mapRegions.classList.toggle("japan-map", japanese);
+      mapRegions.replaceChildren();
+      districts.forEach(([name], district) => {
+        const section = document.createElement("section");
+        section.className = "map-region" + (district === districtIndex() ? " current-district" : "");
+        section.dataset.mapArea = district;
+        const heading = document.createElement("h3");
+        heading.textContent = name;
+        const labels = document.createElement("div");
+        labels.className = "map-labels";
+        for (const place of streetPlaces.filter(item => item.district === district)) {
+          const label = document.createElement("button");
+          label.type = "button";
+          label.className = "map-label";
+          label.textContent = place.name;
+          label.addEventListener("click", () => {
+            closeShop(false);
+            dismissNeighbor();
+            const center = district * 100 + 50;
+            const x = place.id==="plaza" ? place.x : place.x + (place.x < center ? 1 : -1) * (place.halfWidth + 7.2);
+            const y = place.id==="plaza" ? place.y+16 : place.y;
+            player.angle = Math.atan2(place.x - x, y - place.y);
+            setPlayer(x,y);
+            mapDialog.close();
+            place.button.focus({ preventScroll: true });
+          });
+          labels.append(label);
+        }
+        section.append(heading, labels);
+        mapRegions.append(section);
+      });
+      mapDialog.showModal();
+    });
+    document.getElementById("talk-neighbor").addEventListener("click", () => {
+      if (invitedWalker) openShop("neighbor", invitedWalker.button);
+    });
+    document.getElementById("ignore-neighbor").addEventListener("click", () => {
+      dismissNeighbor();
+      worldView.focus({ preventScroll: true });
+    });
+    document.getElementById("world-controls").addEventListener("click", event => {
+      const direction = event.target.closest("[data-move]")?.dataset.move;
+      if (direction && (panel.hidden || (indoorRoom && !inside.startsWith("train")))) screenStep = { direction, until: performance.now() + 150 };
+    });
+    worldView.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !panel.hidden) closeShop();
+      if (event.target?.tagName === "SELECT") return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (Object.hasOwn(walkingDirections, key) && (panel.hidden || (indoorRoom && !inside.startsWith("train"))) && !mapDialog.open) {
+        event.preventDefault();
+        walkingKeys.add(key);
+      }
+    });
+    window.addEventListener("keyup", event => walkingKeys.delete(event.key.length === 1 ? event.key.toLowerCase() : event.key));
+    window.addEventListener("blur", stopWalking);
+    window.addEventListener("pagehide", () => {
+      tickQuests();
+      stopSalonMusic();
+    });
+    window.addEventListener("pageshow", event => {
+      if (event.persisted) lastTick = Date.now();
+    });
+    window.addEventListener("storage", event => {
+      if (event.key === worldKey) refreshWorld();
+    });
+    setInterval(tickQuests, 1000);
+    showCompanion();
+  </script>
+</body>
+</html>

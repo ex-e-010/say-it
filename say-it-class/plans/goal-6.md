@@ -1,0 +1,19 @@
+Goal 6 · MONSTER WORLDS
+
+goal to create a world with monster pets that a person can personalise using a world based on what language of the coutry they are learning. for example if they are learning japansese, a japanese styled environment will be created with bots as japanese people speaking japanese with english translation to us. like if the monster is feeling hungry they will take their monster into a sushi place and order in japasnese. like there will be bubbles of jpanese text with english translation the person can choose from. and the bots posing as japanese people will talk back in japanese using text bubbles with english translation.
+
+Why to make it more fun and creative and it will make a reason for the person to collect diamonds and use them.
+
+Who: Anyone learning french or japanese.
+
+what: once they have 70 diamonds they will have the opportunity to buy a type of egg according to what they prefer. based on what language they choose, a world mimicing the country speaking their language will be built and bots posing as real people in the world will own shops or just be passing around. To hatch the egg the person would need to take care of it so like go into a cleaning shop ran by a bot and speak to the bot using the native language. for example im in the japanese world i walk into the egg cleaning shop and walk up to the bot posing to be japanese person, there will be bubbles that pop up with options like leave egg here or clean egg in japanese with english translation next to them. the japanese cleaning bot person will talk to me asking in a text bubble in jaoanese if i want it to be scrubed brushed or just rinsed and how much the price would be in japanese with english translation. once the i finish all the quest to hatch the monster, the monster would hatch, while im practising the words, the monster will appear on top with quests like im hungry give me sushi or like i need a new hair cut and the set amount of time that the person needs to finish the quest in. If i dont manage to fufill the quest the monster has given me then the monster walks away from me and i have to restart with hatching a new egg.
+
+When the monster wantds them to get something or when they want to they can eneter the world.
+
+where: the monster or egg will appear on top when your practising your language words but to enter the world there will be a button on the bottom of the screen saying enter world and when in the world there will be a button on the bottom saying leave world.
+
+how to check. after i reload there is a button on the bottom of the screen saying enter world, i will eneter a world depending on the language i am doing. i will see different building depending on the country for example if i am learning japanese i will see traditional japanese building and a city mimicing tokyo with restraunts serving japanese foods and tea houses mimicing the japanese way. i will see monster houses mimicing what japanese houses look like. for french i will see a world like france so cafes serving french food. hair styling places with french msic and french hairstyles, ill see the eiffel tower, the lourve, i can ride bycicles like in france,and wer can buy monster houses like what french poeple live in so live tall houses rather than wide.
+
+Agreed details: a small map in the top left, free walking with boundaries, and doors or characters you can tap. You can buy an egg for 70 diamonds and hatch it after three care tasks. Each egg care task costs 5 diamonds, food costs 10, styling costs 15, and a home costs 30. Pet quests allow 45 minutes while the app is open, including while practicing words. The timer pauses when the app closes.
+
+PASS rule: After a reload, Enter world opens the world for the language I’m practicing. I can buy a 70-diamond egg, choose bilingual replies at shops, pay for care, and hatch my monster. My pet and purchases are still there after a reload.
